@@ -31,6 +31,19 @@ export interface Throw {
   communityImpact: CommunityImpact;
 }
 
+export interface HyzeroniThrow {
+  id: ThrowId;
+  throwTime: number;
+  thrownAt: Date;
+  speedMph?: number;
+  spinRpm?: number;
+  hyzerAngle?: number;
+  noseAngle?: number;
+  launchAngle?: number;
+  wobble?: number;
+  warningStatus?: string;
+}
+
 export interface Player {
   id: PlayerId;
   displayName: string;
@@ -49,6 +62,14 @@ export interface Competition {
   behemoth: BehemothState;
 }
 
+export type BehemothStage =
+  | "Sleeping"
+  | "Dormant"
+  | "Hungry"
+  | "Awakened"
+  | "Massive"
+  | "Legendary";
+
 export type PizzaPartyDeliveryCount = 0 | 1 | 2;
 
 export interface PizzaPartyProgress {
@@ -57,7 +78,7 @@ export interface PizzaPartyProgress {
 }
 
 export interface BehemothState {
-  stage: number;
+  stage: BehemothStage;
   pizzaPartyProgress: readonly PizzaPartyProgress[];
 }
 
