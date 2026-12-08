@@ -1,0 +1,73 @@
+type Brand<Value, Name extends string> = Value & {
+  readonly __brand: Name;
+};
+
+export type PlayerId = Brand<string, "PlayerId">;
+export type ThrowId = Brand<string, "ThrowId">;
+export type CompetitionId = Brand<string, "CompetitionId">;
+export type DistanceFeet = Brand<number, "DistanceFeet">;
+
+export type ThrowSlots = readonly [
+  Throw | null,
+  Throw | null,
+  Throw | null,
+];
+
+export type CommunityImpact =
+  | { landingZone: "swamp"; hungerDelta: 2 }
+  | { landingZone: "fairway"; hungerDelta: 0 }
+  | { landingZone: "circle-2"; hungerDelta: -1 }
+  | { landingZone: "circle-1"; hungerDelta: -2 }
+  | { landingZone: "parked"; hungerDelta: -3 };
+
+export interface CompetitiveScore {
+  distanceToPin: DistanceFeet;
+}
+
+export interface Throw {
+  id: ThrowId;
+  thrownAt: Date;
+  competitiveScore: CompetitiveScore;
+  communityImpact: CommunityImpact;
+}
+
+export interface Player {
+  id: PlayerId;
+  displayName: string;
+  throwSlots: ThrowSlots;
+}
+
+export type CompetitionStatus = "scheduled" | "active" | "completed";
+
+export interface Competition {
+  id: CompetitionId;
+  name: string;
+  status: CompetitionStatus;
+  startsAt: Date;
+  endsAt: Date | null;
+  players: readonly Player[];
+  behemoth: BehemothState;
+}
+
+export type PizzaPartyDeliveryCount = 0 | 1 | 2;
+
+export interface PizzaPartyProgress {
+  playerId: PlayerId;
+  successfulDeliveries: PizzaPartyDeliveryCount;
+}
+
+export interface BehemothState {
+  stage: number;
+  pizzaPartyProgress: readonly PizzaPartyProgress[];
+}
+
+export type ThrowsTaken = 0 | 1 | 2 | 3;
+
+export interface LeaderboardEntry {
+  rank: number;
+  playerId: PlayerId;
+  playerName: string;
+  throwsTaken: ThrowsTaken;
+  bestThrowId: ThrowId | null;
+  bestDistanceToPin: DistanceFeet | null;
+}
