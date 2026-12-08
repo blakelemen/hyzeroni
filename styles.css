@@ -346,6 +346,10 @@ footer a:hover {
   font-size: 12px;
 }
 
+.game-message.error {
+  color: #ff9a87;
+}
+
 .leaderboard-list {
   display: grid;
   gap: 8px;

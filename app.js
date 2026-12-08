@@ -41,8 +41,15 @@ socket.on("session:telemetry", (telemetry) => {
   latestTelemetry = telemetry;
   retryScoringButton.hidden = true;
   renderPendingThrow();
+  const isLowSpeed =
+    Number.isFinite(telemetry.speedMph) && telemetry.speedMph < 10;
+  const message = isLowSpeed
+    ? "Low-speed attempt received; it will not be scored."
+    : "Telemetry received; simulating flight to the 200 ft basket…";
+  gameMessage.textContent = message;
+  gameMessage.classList.remove("error");
   setStatus(
-    Number.isFinite(telemetry.speedMph) && telemetry.speedMph < 10
+    isLowSpeed
       ? "Low-speed attempt received. Make a full-speed throw to score it."
       : "Throw received. Simulating its flight to the fixed 200 ft basket…",
   );
@@ -58,6 +65,8 @@ socket.on("session:error", ({ message }) => {
     pendingCount.textContent = "Scoring failed";
     retryScoringButton.hidden = false;
   }
+  gameMessage.textContent = message;
+  gameMessage.classList.add("error");
   setStatus(message, true);
 });
 
@@ -178,6 +187,7 @@ function handleGameEvent(event) {
   switch (event.type) {
     case "THROW_RECEIVED":
       gameMessage.textContent = `${event.throwRecord.competitiveScore.distanceToPin.toFixed(1)} ft — ${formatZone(event.zone)}.`;
+      gameMessage.classList.remove("error");
       if (event.throwRecord.techDiscTelemetry?.id === latestTelemetry?.id) {
         pendingCount.textContent = "Scored";
         retryScoringButton.hidden = true;
@@ -186,10 +196,12 @@ function handleGameEvent(event) {
       break;
     case "PIZZA_DELIVERED":
       gameMessage.textContent = `${formatZone(event.zone)} delivery: ${formatHunger(event.impact.hungerDelta)}.`;
+      gameMessage.classList.remove("error");
       void refreshGameState();
       break;
     case "BEHEMOTH_FED":
       gameMessage.textContent = `Swamp throw fed the Behemoth: ${formatHunger(event.impact.hungerDelta)}.`;
+      gameMessage.classList.remove("error");
       hungerScore.textContent = event.hungerScore;
       pizzasFed.textContent = event.pizzasFed;
       void refreshGameState();
@@ -201,6 +213,7 @@ function handleGameEvent(event) {
     case "BEHEMOTH_STAGE_CHANGED":
       behemothStage.textContent = event.currentStage;
       gameMessage.textContent = `The Behemoth changed from ${event.previousStage} to ${event.currentStage}.`;
+      gameMessage.classList.remove("error");
       break;
     case "LEADERBOARD_UPDATED":
       renderLeaderboard(event.entries);

@@ -11,9 +11,11 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. Enter a player name and a TechDisc Play token
-with throw access. When a TechDisc throw arrives, the page displays its sensor
-telemetry while the server requests a TechDisc flight simulation. It measures
+Open <http://localhost:8000>. Port 3000 may be occupied by another local
+static-file server; set `PORT` to override Hyzeroni's default. Enter a player
+name and a TechDisc Play token with throw access. When a TechDisc throw arrives,
+the page displays its sensor telemetry while the server requests a TechDisc
+flight simulation. It measures
 the simulated landing point against a basket fixed 200 ft from the tee, then
 automatically scores the throw and updates the Behemoth and leaderboard.
 
