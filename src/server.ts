@@ -96,6 +96,7 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
   });
 
   app.get("/api/game", (_request, response) => {
+    response.setHeader("Cache-Control", "no-store");
     const players = competition.getPlayers();
     response.json({
       basketDistanceFromTeeFeet: BASKET_DISTANCE_FROM_TEE_FEET,

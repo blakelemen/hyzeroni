@@ -161,7 +161,7 @@ async function refreshGameState() {
     refreshQueued = true;
     return gameStateRequest;
   }
-  gameStateRequest = requestJson("/api/game")
+  gameStateRequest = requestJson("/api/game", { cache: "no-store" })
     .then(renderGameState)
     .catch((error) => setStatus(errorMessage(error), true))
     .finally(() => {
@@ -186,9 +186,13 @@ function handleGameEvent(event) {
       break;
     case "PIZZA_DELIVERED":
       gameMessage.textContent = `${formatZone(event.zone)} delivery: ${formatHunger(event.impact.hungerDelta)}.`;
+      void refreshGameState();
       break;
     case "BEHEMOTH_FED":
       gameMessage.textContent = `Swamp throw fed the Behemoth: ${formatHunger(event.impact.hungerDelta)}.`;
+      hungerScore.textContent = event.hungerScore;
+      pizzasFed.textContent = event.pizzasFed;
+      void refreshGameState();
       break;
     case "PIZZA_PARTY":
       gameMessage.textContent = `Pizza Party! ${event.playerId === activePlayerId ? "Your" : "A player's"} three deliveries weakened the Behemoth.`;
@@ -199,6 +203,7 @@ function handleGameEvent(event) {
       gameMessage.textContent = `The Behemoth changed from ${event.previousStage} to ${event.currentStage}.`;
       break;
     case "LEADERBOARD_UPDATED":
+      renderLeaderboard(event.entries);
       void refreshGameState();
       break;
   }

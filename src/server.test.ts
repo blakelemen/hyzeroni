@@ -101,20 +101,29 @@ test("connects telemetry to a scored throw and streams game results", async () =
       socket.once("session:telemetry", resolve);
     });
     const scoredThrow = waitForScoredThrow(socket);
+    const leaderboardUpdated = waitForLeaderboardUpdate(socket);
     socket.emit("session:subscribe", playerId);
     const telemetry = await telemetryReceived;
     assert.equal(telemetry.speedMph, 54);
 
     const event = await scoredThrow;
+    const leaderboardEvent = await leaderboardUpdated;
     assert.equal(event.type, "THROW_RECEIVED");
     if (event.type === "THROW_RECEIVED") {
       assert.equal(event.throwRecord.communityImpact.landingZone, "circle-1");
       assert.equal(event.throwRecord.techDiscTelemetry?.speedMph, 54);
     }
+    assert.equal(leaderboardEvent.entries[0]?.playerName, "Chris");
+    assert.ok(
+      Math.abs(
+        (leaderboardEvent.entries[0]?.bestDistanceToPin ?? 0) - 18.2,
+      ) < 0.000001,
+    );
 
     const stateResponse = await fetch(
       `http://127.0.0.1:${address.port}/api/game`,
     );
+    assert.equal(stateResponse.headers.get("cache-control"), "no-store");
     const state = (await stateResponse.json()) as {
       basketDistanceFromTeeFeet: number;
       behemoth: {
@@ -159,6 +168,24 @@ function waitForScoredThrow(
     }, 3000);
     const onGameEvent = (event: GameEvent) => {
       if (event.type !== "THROW_RECEIVED") return;
+      clearTimeout(timeout);
+      socket.off("game:event", onGameEvent);
+      resolve(event);
+    };
+    socket.on("game:event", onGameEvent);
+  });
+}
+
+function waitForLeaderboardUpdate(
+  socket: Socket<ServerToClientEvents, ClientToServerEvents>,
+): Promise<Extract<GameEvent, { type: "LEADERBOARD_UPDATED" }>> {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      socket.off("game:event", onGameEvent);
+      reject(new Error("Timed out waiting for the leaderboard update event."));
+    }, 3000);
+    const onGameEvent = (event: GameEvent) => {
+      if (event.type !== "LEADERBOARD_UPDATED") return;
       clearTimeout(timeout);
       socket.off("game:event", onGameEvent);
       resolve(event);
