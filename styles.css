@@ -301,6 +301,105 @@ footer a:hover {
   text-decoration: underline;
 }
 
+.game-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.stage-card,
+.leaderboard {
+  padding: 22px;
+}
+
+.stage-card h2 {
+  margin-top: 10px;
+  color: var(--green);
+  font-size: 30px;
+}
+
+.behemoth-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 18px;
+  color: var(--muted);
+  font: 11px "DM Mono", monospace;
+}
+
+.behemoth-stats strong {
+  margin-left: 4px;
+  color: #edf2e8;
+  font-size: 14px;
+}
+
+.game-message {
+  min-height: 18px;
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.leaderboard-list {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leaderboard-list li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  font-size: 13px;
+}
+
+.leaderboard-rank,
+.leaderboard-distance {
+  font-family: "DM Mono", monospace;
+}
+
+.leaderboard-rank,
+.leaderboard-empty {
+  color: var(--muted);
+}
+
+.leaderboard-distance {
+  color: var(--green);
+}
+
+.distance-form {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+.distance-form .status {
+  margin-top: 8px;
+}
+
+.result-impact {
+  margin: 17px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.result-impact strong {
+  color: #edf2e8;
+}
+
+.result-zone {
+  color: var(--green) !important;
+}
+
+.result-telemetry {
+  margin-top: 10px;
+}
+
 @media (max-width: 560px) {
   .shell {
     width: min(100% - 28px, 840px);
@@ -325,5 +424,9 @@ footer a:hover {
 
   .metrics {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .game-overview {
+    grid-template-columns: 1fr;
   }
 }

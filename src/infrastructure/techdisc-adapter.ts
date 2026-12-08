@@ -98,7 +98,37 @@ export class TechDiscAdapter {
     const requestUrl =
       `${TECHDISC_API_BASE_URL}/v2/throws/latest/wait?after_time=` +
       encodeURIComponent(String(afterTime));
+    const { response, body } = await this.request(requestUrl, signal);
 
+    if (response.status === 204) return null;
+    this.throwForHttpError(response, body);
+    return this.convertResponse(body);
+  }
+
+  async fetchServerTime(signal?: AbortSignal): Promise<number> {
+    const requestUrl = `${TECHDISC_API_BASE_URL}/v2/time`;
+    const { response, body } = await this.request(requestUrl, signal);
+    this.throwForHttpError(response, body);
+
+    const record = this.parseObject(body);
+    if (record.status !== "ok") {
+      throw new TechDiscResponseError(
+        "TechDisc did not confirm the API connection.",
+      );
+    }
+
+    if (typeof record.time !== "number" || !Number.isFinite(record.time)) {
+      throw new TechDiscResponseError(
+        "TechDisc returned an invalid server timestamp.",
+      );
+    }
+    return record.time;
+  }
+
+  private async request(
+    requestUrl: string,
+    signal?: AbortSignal,
+  ): Promise<{ response: Response; body: string }> {
     for (let attempt = 1; attempt <= this.retry.maxAttempts; attempt += 1) {
       let response: Response;
       try {
@@ -120,51 +150,29 @@ export class TechDiscAdapter {
       }
 
       const body = await response.text();
-      const rawResponse: RawTechDiscResponse = {
+      await this.responseStore.store({
         requestUrl,
         status: response.status,
         receivedAt: this.now(),
         body,
-      };
-      await this.responseStore.store(rawResponse);
+      });
 
-      if (response.status === 204) return null;
-
-      if (response.status === 429 || response.status >= 500) {
-        if (attempt < this.retry.maxAttempts) {
-          await this.sleep(this.getResponseRetryDelay(response, attempt), signal);
-          continue;
-        }
+      if (
+        (response.status === 429 || response.status >= 500) &&
+        attempt < this.retry.maxAttempts
+      ) {
+        await this.sleep(this.getResponseRetryDelay(response, attempt), signal);
+        continue;
       }
 
-      if (response.status === 401 || response.status === 403) {
-        throw new TechDiscAuthenticationError(response.status);
-      }
-      if (!response.ok) {
-        throw new TechDiscApiError(response.status, body);
-      }
-
-      return this.convertResponse(body);
+      return { response, body };
     }
 
     throw new Error("TechDisc retry loop ended unexpectedly.");
   }
 
   private convertResponse(body: string): HyzeroniThrow {
-    let payload: unknown;
-    try {
-      payload = JSON.parse(body);
-    } catch (error) {
-      throw new TechDiscResponseError("TechDisc returned invalid JSON.", {
-        cause: error,
-      });
-    }
-
-    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
-      throw new TechDiscResponseError("TechDisc returned an invalid throw object.");
-    }
-
-    const record = payload as Record<string, unknown>;
+    const record = this.parseObject(body);
     const throwTime = record.throwTime;
     if (typeof throwTime !== "number" || !Number.isFinite(throwTime)) {
       throw new TechDiscResponseError(
@@ -189,6 +197,31 @@ export class TechDiscAdapter {
       wobble: readOptionalNumber(record, "wobble"),
       warningStatus: readOptionalString(record, "warningStatus"),
     };
+  }
+
+  private parseObject(body: string): Record<string, unknown> {
+    let payload: unknown;
+    try {
+      payload = JSON.parse(body);
+    } catch (error) {
+      throw new TechDiscResponseError("TechDisc returned invalid JSON.", {
+        cause: error,
+      });
+    }
+
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+      throw new TechDiscResponseError("TechDisc returned an invalid response object.");
+    }
+    return payload as Record<string, unknown>;
+  }
+
+  private throwForHttpError(response: Response, body: string): void {
+    if (response.status === 401 || response.status === 403) {
+      throw new TechDiscAuthenticationError(response.status);
+    }
+    if (!response.ok) {
+      throw new TechDiscApiError(response.status, body);
+    }
   }
 
   private getBackoffDelay(attempt: number): number {

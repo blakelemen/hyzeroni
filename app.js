@@ -1,204 +1,330 @@
-const API_BASE = "https://api.techdisc.com";
-const MAX_THROWS = 25;
-
 const form = document.querySelector("#connection-form");
+const playerNameInput = document.querySelector("#player-name");
 const tokenInput = document.querySelector("#token");
 const connectButton = document.querySelector("#connect-button");
 const disconnectButton = document.querySelector("#disconnect-button");
 const connectionIndicator = document.querySelector("#connection-indicator");
 const connectionStatus = document.querySelector("#connection-status");
+const pendingSection = document.querySelector("#pending-section");
+const pendingCount = document.querySelector("#pending-count");
+const pendingTime = document.querySelector("#pending-time");
+const pendingBadge = document.querySelector("#pending-badge");
+const pendingMetrics = document.querySelector("#pending-metrics");
+const throwResultForm = document.querySelector("#throw-result-form");
+const basketDistanceInput = document.querySelector("#basket-distance");
+const recordThrowButton = document.querySelector("#record-throw-button");
+const distanceError = document.querySelector("#distance-error");
 const throwCount = document.querySelector("#throw-count");
 const throwList = document.querySelector("#throw-list");
 const emptyState = document.querySelector("#empty-state");
+const gameMessage = document.querySelector("#game-message");
+const leaderboardList = document.querySelector("#leaderboard-list");
+const behemothStage = document.querySelector("#behemoth-stage");
+const hungerScore = document.querySelector("#hunger-score");
+const pizzasFed = document.querySelector("#pizzas-fed");
+const deliveryCount = document.querySelector("#delivery-count");
 
-let activeController;
-let token;
-let throwsReceived = 0;
+const socket = io();
+const pendingThrows = [];
+let activePlayerId = null;
+let gameStateRequest;
+let refreshQueued = false;
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const playToken = tokenInput.value.trim();
-  tokenInput.value = "";
-  connect(playToken);
+form.addEventListener("submit", connect);
+disconnectButton.addEventListener("click", () => void disconnect());
+throwResultForm.addEventListener("submit", recordThrow);
+
+socket.on("connect", () => {
+  if (activePlayerId) socket.emit("session:subscribe", activePlayerId);
+  void refreshGameState();
 });
 
-disconnectButton.addEventListener("click", disconnect);
+socket.on("session:telemetry", (telemetry) => {
+  if (!pendingThrows.some((item) => item.id === telemetry.id)) {
+    pendingThrows.push(telemetry);
+  }
+  renderPendingThrow();
+  setStatus("TechDisc throw received. Enter its measured distance to the basket.");
+});
 
-async function connect(playToken) {
-  disconnect();
-  if (!playToken) {
-    setStatus("Paste a Play token to connect.", true);
+socket.on("session:error", ({ message }) => {
+  if (message === "TechDisc session was not found.") {
+    activePlayerId = null;
+    sessionStorage.removeItem("hyzeroniPlayerId");
+    setSessionActive(false);
+  }
+  setStatus(message, true);
+});
+
+socket.on("session:throw-limit", () => {
+  setStatus("All three throws have been recorded.");
+});
+
+socket.on("game:event", (event) => {
+  handleGameEvent(event);
+});
+
+async function connect(event) {
+  event.preventDefault();
+  const displayName = playerNameInput.value.trim();
+  const token = tokenInput.value.trim();
+  if (!displayName || !token) {
+    setStatus("Enter a player name and TechDisc token.", true);
     return;
   }
 
-  token = playToken;
-  activeController = new AbortController();
-  setBusy(true);
+  setFormBusy(true);
   setStatus("Checking TechDisc connection…");
-
   try {
-    const time = await getServerTime(activeController.signal);
-    if (!Number.isFinite(time)) {
-      throw new Error("TechDisc returned an invalid server time.");
-    }
+    const result = await requestJson("/api/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ displayName, token }),
+    });
 
-    connectionIndicator.classList.add("connected");
-    setStatus("Connected. Waiting for your next throw…");
-    setBusy(false);
-    void listenForThrows(time, activeController.signal);
+    activePlayerId = result.playerId;
+    sessionStorage.setItem("hyzeroniPlayerId", activePlayerId);
+    tokenInput.value = "";
+    setSessionActive(true);
+    socket.emit("session:subscribe", activePlayerId);
+    setStatus("Connected. Make a throw, then enter its basket distance.");
+    await refreshGameState();
   } catch (error) {
-    if (!isAbort(error)) {
-      setStatus(error.message, true);
-      disconnect(false);
-    }
+    setFormBusy(false);
+    setStatus(errorMessage(error), true);
   }
 }
 
-function disconnect(clearStatus = true) {
-  activeController?.abort();
-  activeController = undefined;
-  token = undefined;
-  connectionIndicator.classList.remove("connected");
-  setBusy(false);
-  if (clearStatus) setStatus("Disconnected");
-}
+async function disconnect() {
+  const playerId = activePlayerId;
+  if (!playerId) return;
 
-async function listenForThrows(initialCursor, signal) {
-  let cursor = initialCursor;
-  let retryDelay = 1000;
-
-  while (!signal.aborted) {
-    try {
-      const response = await apiRequest(
-        `/v2/throws/latest/wait?after_time=${encodeURIComponent(cursor)}`,
-        signal,
-      );
-
-      if (response.status === 204) continue;
-
-      if (response.status === 400 || response.status === 404) {
-        cursor = await getServerTime(signal);
-        retryDelay = 1000;
-        continue;
-      }
-
-      if (response.status === 401) {
-        throw new Error("TechDisc rejected this token. Connect again with a current Play token.");
-      }
-      if (response.status === 403) {
-        throw new Error("This token does not have throw access. Check your TechDisc Play subscription and token permissions.");
-      }
-      if (response.status === 429 || response.status >= 500) {
-        const wait = getRetryAfter(response) ?? retryDelay;
-        setStatus(`TechDisc is temporarily unavailable. Retrying in ${Math.ceil(wait / 1000)}s…`);
-        await delay(wait, signal);
-        retryDelay = Math.min(retryDelay * 2, 30000);
-        continue;
-      }
-      if (!response.ok) {
-        throw await responseError(response);
-      }
-
-      const shot = await response.json();
-      if (!Number.isFinite(shot.throwTime)) {
-        throw new Error("TechDisc returned a throw without a valid timestamp.");
-      }
-
-      cursor = shot.throwTime;
-      retryDelay = 1000;
-      addThrow(shot);
-      setStatus("Connected. Waiting for your next throw…");
-    } catch (error) {
-      if (isAbort(error)) return;
-      if (error instanceof TypeError || error.status === 429 || error.status >= 500) {
-        setStatus(`Could not reach TechDisc. Retrying in ${Math.ceil(retryDelay / 1000)}s…`, true);
-        try {
-          await delay(retryDelay, signal);
-        } catch (abortError) {
-          if (isAbort(abortError)) return;
-          throw abortError;
-        }
-        retryDelay = Math.min(retryDelay * 2, 30000);
-        continue;
-      }
-
-      setStatus(error.message, true);
-      disconnect(false);
-      return;
-    }
-  }
-}
-
-async function getServerTime(signal) {
-  const response = await apiRequest("/v2/time", signal);
-  if (!response.ok) throw await responseError(response);
-  const body = await response.json();
-  if (body.status !== "ok") {
-    throw new Error("TechDisc did not confirm the API connection.");
-  }
-  return body.time;
-}
-
-function apiRequest(path, signal) {
-  return fetch(`${API_BASE}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal,
-  });
-}
-
-async function responseError(response) {
-  let detail = "";
   try {
-    const body = await response.json();
-    if (typeof body.error === "string") detail = ` ${body.error}`;
-  } catch {
-    // Use the HTTP status when the server does not return a JSON error body.
+    await requestJson(`/api/sessions/${encodeURIComponent(playerId)}/close`, {
+      method: "POST",
+    });
+    activePlayerId = null;
+    sessionStorage.removeItem("hyzeroniPlayerId");
+    pendingThrows.length = 0;
+    renderPendingThrow();
+    setSessionActive(false);
+    setStatus("Disconnected");
+  } catch (error) {
+    setStatus(errorMessage(error), true);
   }
-  if (response.status === 401) {
-    return new Error("TechDisc rejected this token. Connect again with a current Play token.");
-  }
-  if (response.status === 403) {
-    return new Error("This token does not have throw access. Check your TechDisc Play subscription and token permissions.");
-  }
-  const error = new Error(`TechDisc request failed (${response.status}).${detail}`);
-  error.status = response.status;
-  return error;
 }
 
-function addThrow(shot) {
-  throwsReceived += 1;
-  throwCount.textContent = `${throwsReceived} ${throwsReceived === 1 ? "throw" : "throws"}`;
-  emptyState.hidden = true;
+async function recordThrow(event) {
+  event.preventDefault();
+  const pending = pendingThrows[0];
+  const distanceToBasket = Number(basketDistanceInput.value);
+  if (!pending || !activePlayerId) {
+    setStatus("Connect and wait for a TechDisc throw first.", true);
+    return;
+  }
+  if (!Number.isFinite(distanceToBasket) || distanceToBasket < 0) {
+    showDistanceError("Enter a valid, non-negative distance.");
+    return;
+  }
 
-  const isLowSpeed = Number.isFinite(shot.speedMph) && shot.speedMph < 10;
+  recordThrowButton.disabled = true;
+  showDistanceError("");
+  try {
+    await requestJson("/api/throws", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        playerId: activePlayerId,
+        telemetryId: pending.id,
+        distanceToBasket,
+      }),
+    });
+    pendingThrows.shift();
+    basketDistanceInput.value = "";
+    renderPendingThrow();
+    setStatus("Throw scored.");
+  } catch (error) {
+    showDistanceError(errorMessage(error));
+  } finally {
+    recordThrowButton.disabled = false;
+  }
+}
+
+async function requestJson(url, options = {}) {
+  const response = await fetch(url, options);
+  const text = await response.text();
+  let body = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch (error) {
+      throw new Error("The server returned an invalid response.", { cause: error });
+    }
+  }
+  if (!response.ok) {
+    throw new Error(
+      typeof body?.error === "string"
+        ? body.error
+        : `Request failed (${response.status}).`,
+    );
+  }
+  return body;
+}
+
+async function refreshGameState() {
+  if (gameStateRequest) {
+    refreshQueued = true;
+    return gameStateRequest;
+  }
+  gameStateRequest = requestJson("/api/game")
+    .then(renderGameState)
+    .catch((error) => setStatus(errorMessage(error), true))
+    .finally(() => {
+      gameStateRequest = undefined;
+      if (refreshQueued) {
+        refreshQueued = false;
+        void refreshGameState();
+      }
+    });
+  return gameStateRequest;
+}
+
+function handleGameEvent(event) {
+  switch (event.type) {
+    case "THROW_RECEIVED":
+      gameMessage.textContent = `${event.throwRecord.competitiveScore.distanceToPin.toFixed(1)} ft — ${formatZone(event.zone)}.`;
+      break;
+    case "PIZZA_DELIVERED":
+      gameMessage.textContent = `${formatZone(event.zone)} delivery: ${formatHunger(event.impact.hungerDelta)}.`;
+      break;
+    case "BEHEMOTH_FED":
+      gameMessage.textContent = `Swamp throw fed the Behemoth: ${formatHunger(event.impact.hungerDelta)}.`;
+      break;
+    case "PIZZA_PARTY":
+      gameMessage.textContent = `Pizza Party! ${event.playerId === activePlayerId ? "Your" : "A player's"} three deliveries weakened the Behemoth.`;
+      behemothStage.textContent = event.behemothStage;
+      break;
+    case "BEHEMOTH_STAGE_CHANGED":
+      behemothStage.textContent = event.currentStage;
+      gameMessage.textContent = `The Behemoth changed from ${event.previousStage} to ${event.currentStage}.`;
+      break;
+    case "LEADERBOARD_UPDATED":
+      void refreshGameState();
+      break;
+  }
+}
+
+function renderGameState(state) {
+  behemothStage.textContent = state.behemoth.stage;
+  hungerScore.textContent = state.behemoth.hungerScore;
+  pizzasFed.textContent = state.behemoth.pizzasFed;
+  deliveryCount.textContent = state.behemoth.deliveries;
+  renderLeaderboard(state.leaderboard);
+  renderThrows(state.recordedThrows);
+}
+
+function renderLeaderboard(entries) {
+  leaderboardList.replaceChildren();
+  if (entries.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "leaderboard-empty";
+    empty.textContent = "No players have joined yet.";
+    leaderboardList.append(empty);
+    return;
+  }
+
+  for (const entry of entries) {
+    const item = document.createElement("li");
+    const rank = document.createElement("span");
+    rank.className = "leaderboard-rank";
+    rank.textContent = `${entry.rank}.`;
+    const name = document.createElement("span");
+    name.textContent = `${entry.playerName} · ${entry.throwsTaken}/3 throws`;
+    const best = document.createElement("span");
+    best.className = "leaderboard-distance";
+    best.textContent =
+      entry.bestDistanceToPin === null
+        ? "No throw"
+        : `${formatNumber(entry.bestDistanceToPin)} ft`;
+    item.append(rank, name, best);
+    leaderboardList.append(item);
+  }
+}
+
+function renderThrows(entries) {
+  throwList.replaceChildren();
+  throwCount.textContent = `${entries.length} ${entries.length === 1 ? "throw" : "throws"}`;
+  emptyState.hidden = entries.length > 0;
+  for (const entry of [...entries].reverse()) {
+    throwList.append(createThrowCard(entry));
+  }
+}
+
+function createThrowCard(entry) {
+  const { playerName, throwRecord } = entry;
   const card = document.createElement("li");
   card.className = "throw-card panel";
 
-  const topline = document.createElement("div");
-  topline.className = "throw-topline";
+  const top = document.createElement("div");
+  top.className = "throw-topline";
+  const title = document.createElement("strong");
+  title.textContent = playerName;
   const timestamp = document.createElement("time");
   timestamp.className = "throw-time";
-  const date = new Date(shot.throwTime);
-  if (!Number.isFinite(date.getTime())) {
-    throw new Error("TechDisc returned a throw with an invalid timestamp.");
-  }
+  const date = new Date(throwRecord.thrownAt);
   timestamp.dateTime = date.toISOString();
-  timestamp.textContent = timestamp.dateTime.replace("T", " ").slice(0, 19) + " UTC";
+  timestamp.textContent = `${timestamp.dateTime.replace("T", " ").slice(0, 19)} UTC`;
   const badge = document.createElement("span");
-  badge.className = `throw-badge${isLowSpeed ? " low-speed" : ""}`;
-  badge.textContent = isLowSpeed ? "Low speed" : shot.warningStatus || "Measured throw";
-  topline.append(timestamp, badge);
-  card.append(topline);
+  badge.className = "throw-badge";
+  badge.textContent = formatZoneFromImpact(throwRecord.communityImpact.landingZone);
+  top.append(title, timestamp, badge);
+  card.append(top);
 
-  const metrics = document.createElement("div");
-  metrics.className = "metrics";
+  const score = document.createElement("p");
+  score.className = "result-impact";
+  score.append(
+    document.createTextNode("Distance: "),
+    strongText(`${formatNumber(throwRecord.competitiveScore.distanceToPin)} ft`),
+    document.createTextNode(" · Community impact: "),
+    strongText(formatHunger(throwRecord.communityImpact.hungerDelta)),
+  );
+  card.append(score);
+
+  if (throwRecord.techDiscTelemetry) {
+    const telemetry = document.createElement("div");
+    telemetry.className = "metrics result-telemetry";
+    appendMetrics(telemetry, throwRecord.techDiscTelemetry);
+    card.append(telemetry);
+  }
+  return card;
+}
+
+function renderPendingThrow() {
+  const pending = pendingThrows[0];
+  pendingSection.hidden = !pending;
+  if (!pending) return;
+
+  pendingCount.textContent = `${pendingThrows.length} pending`;
+  pendingTime.dateTime = new Date(pending.throwTime).toISOString();
+  pendingTime.textContent = `${pendingTime.dateTime.replace("T", " ").slice(0, 19)} UTC`;
+  const isLowSpeed =
+    Number.isFinite(pending.speedMph) && pending.speedMph < 10;
+  pendingBadge.textContent = isLowSpeed
+    ? "Low speed"
+    : pending.warningStatus || "Measured throw";
+  pendingBadge.classList.toggle("low-speed", isLowSpeed);
+  pendingMetrics.replaceChildren();
+  appendMetrics(pendingMetrics, pending);
+}
+
+function appendMetrics(container, telemetry) {
   [
-    ["Speed", shot.speedMph, "mph"],
-    ["Spin", shot.spinRpm, "rpm"],
-    ["Hyzer", shot.hyzerAngle, "°"],
-    ["Nose", shot.noseAngle, "°"],
-    ["Launch", shot.launchAngle, "°"],
-    ["Wobble", shot.wobble, "°"],
+    ["Speed", telemetry.speedMph, "mph"],
+    ["Spin", telemetry.spinRpm, "rpm"],
+    ["Hyzer", telemetry.hyzerAngle, "°"],
+    ["Nose", telemetry.noseAngle, "°"],
+    ["Launch", telemetry.launchAngle, "°"],
+    ["Wobble", telemetry.wobble, "°"],
   ].forEach(([label, value, unit]) => {
     const item = document.createElement("div");
     const name = document.createElement("span");
@@ -206,20 +332,37 @@ function addThrow(shot) {
     name.textContent = label;
     const reading = document.createElement("span");
     reading.className = "metric-value";
-    reading.textContent = Number.isFinite(value) ? `${formatNumber(value)} ${unit}` : "—";
+    reading.textContent = Number.isFinite(value)
+      ? `${formatNumber(value)} ${unit}`
+      : "—";
     item.append(name, reading);
-    metrics.append(item);
+    container.append(item);
   });
-  card.append(metrics);
-  throwList.prepend(card);
-
-  while (throwList.children.length > MAX_THROWS) {
-    throwList.lastElementChild.remove();
-  }
 }
 
-function formatNumber(value) {
-  return Number(value.toFixed(1)).toString();
+function strongText(text) {
+  const strong = document.createElement("strong");
+  strong.textContent = text;
+  return strong;
+}
+
+function setSessionActive(active) {
+  connectionIndicator.classList.toggle("connected", active);
+  playerNameInput.disabled = active;
+  tokenInput.disabled = active;
+  connectButton.disabled = active;
+  disconnectButton.hidden = !active;
+}
+
+function setFormBusy(busy) {
+  playerNameInput.disabled = busy;
+  tokenInput.disabled = busy;
+  connectButton.disabled = busy;
+}
+
+function showDistanceError(message) {
+  distanceError.textContent = message;
+  distanceError.hidden = !message;
 }
 
 function setStatus(message, isError = false) {
@@ -227,38 +370,33 @@ function setStatus(message, isError = false) {
   connectionStatus.classList.toggle("error", isError);
 }
 
-function setBusy(isBusy) {
-  connectButton.disabled = isBusy;
-  connectButton.hidden = !isBusy && Boolean(activeController);
-  disconnectButton.hidden = !activeController;
+function formatZone(zone) {
+  return zone.replaceAll("_", " ");
 }
 
-function delay(milliseconds, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) {
-      reject(new DOMException("The request was cancelled.", "AbortError"));
-      return;
-    }
-
-    const onAbort = () => {
-      clearTimeout(timeout);
-      reject(new DOMException("The request was cancelled.", "AbortError"));
-    };
-    const timeout = setTimeout(() => {
-      signal.removeEventListener("abort", onAbort);
-      resolve();
-    }, milliseconds);
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
+function formatZoneFromImpact(landingZone) {
+  return landingZone
+    .replace("-", " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function getRetryAfter(response) {
-  const seconds = Number(response.headers.get("Retry-After"));
-  return Number.isFinite(seconds) && seconds > 0
-    ? Math.min(seconds * 1000, 300000)
-    : undefined;
+function formatHunger(delta) {
+  return `${delta > 0 ? "+" : ""}${delta} Hunger`;
 }
 
-function isAbort(error) {
-  return error?.name === "AbortError";
+function formatNumber(value) {
+  return Number(value.toFixed(1)).toString();
 }
+
+function errorMessage(error) {
+  return error instanceof Error ? error.message : "An unexpected error occurred.";
+}
+
+const savedPlayerId = sessionStorage.getItem("hyzeroniPlayerId");
+if (savedPlayerId) {
+  activePlayerId = savedPlayerId;
+  setSessionActive(true);
+  setStatus("Reconnecting to your TechDisc session…");
+  socket.emit("session:subscribe", activePlayerId);
+}
+void refreshGameState();

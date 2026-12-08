@@ -29,6 +29,7 @@ export interface Throw {
   thrownAt: Date;
   competitiveScore: CompetitiveScore;
   communityImpact: CommunityImpact;
+  techDiscTelemetry?: HyzeroniThrow;
 }
 
 export interface HyzeroniThrow {

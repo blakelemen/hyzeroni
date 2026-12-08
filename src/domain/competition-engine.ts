@@ -7,6 +7,7 @@ import type {
   CommunityImpact,
   CompetitionId,
   DistanceFeet,
+  HyzeroniThrow,
   LeaderboardEntry,
   Player,
   PlayerId,
@@ -89,7 +90,7 @@ export class CompetitionEngine {
   recordThrow(
     playerId: PlayerId,
     distanceToBasket: DistanceFeet,
-    thrownAt = new Date(),
+    techDiscTelemetry?: HyzeroniThrow,
   ): Throw {
     const player = this.getPlayer(playerId);
     if (!player) {
@@ -98,6 +99,7 @@ export class CompetitionEngine {
     if (player.throwSlots.every((slot) => slot !== null)) {
       throw new Error(`Player ${playerId} has already used all three throws.`);
     }
+    const thrownAt = techDiscTelemetry?.thrownAt ?? new Date();
     if (!Number.isFinite(thrownAt.getTime())) {
       throw new RangeError("Throw timestamp must be a valid date.");
     }
@@ -109,6 +111,7 @@ export class CompetitionEngine {
       thrownAt,
       competitiveScore: { distanceToPin: distanceToBasket },
       communityImpact,
+      ...(techDiscTelemetry ? { techDiscTelemetry } : {}),
     };
     const previousStage = this.behemoth.getCurrentStage();
 
