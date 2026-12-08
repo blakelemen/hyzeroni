@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101812">
+    <title>Hyzeroni | TechDisc connection</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="masthead">
+        <p class="eyebrow">HYZERONI · TECHDISC EXTENSION</p>
+        <h1>Throw telemetry,<br><span>straight from your disc.</span></h1>
+        <p class="intro">Connect your TechDisc Play token to verify the API and receive new throws live.</p>
+      </header>
+
+      <section class="connection panel" aria-labelledby="connection-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">01 / CONNECTION</p>
+            <h2 id="connection-title">Connect TechDisc</h2>
+          </div>
+          <span id="connection-indicator" class="indicator" aria-hidden="true"></span>
+        </div>
+        <form id="connection-form">
+          <label for="token">Play token</label>
+          <div class="token-row">
+            <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your TechDisc Play token" required>
+            <button id="connect-button" type="submit">Connect</button>
+            <button id="disconnect-button" class="button-secondary" type="button" hidden>Disconnect</button>
+          </div>
+          <p class="help">Your token stays in this page's memory and is never saved.</p>
+        </form>
+        <p id="connection-status" class="status" role="status" aria-live="polite">Not connected</p>
+      </section>
+
+      <section class="telemetry" aria-labelledby="telemetry-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">02 / LIVE FEED</p>
+            <h2 id="telemetry-title">Recent throws</h2>
+          </div>
+          <p id="throw-count" class="count">0 throws</p>
+        </div>
+        <div id="empty-state" class="empty-state panel">
+          <span class="empty-mark" aria-hidden="true">↗</span>
+          <p>Connect your TechDisc, then make a throw to see its telemetry here.</p>
+        </div>
+        <ol id="throw-list" class="throw-list" aria-live="polite"></ol>
+      </section>
+
+      <footer>
+        <p>Requires a TechDisc Play subscription and a Play token with throw access.</p>
+        <a href="https://api.techdisc.com/v2/docs/getting-started.html" target="_blank" rel="noreferrer">TechDisc API getting started <span aria-hidden="true">↗</span></a>
+      </footer>
+    </main>
+  </body>
+</html>
