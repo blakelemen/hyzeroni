@@ -3,7 +3,12 @@ import test from "node:test";
 import type { AddressInfo } from "node:net";
 import { io, type Socket } from "socket.io-client";
 import type { GameEvent } from "./domain/game-events.ts";
-import type { HyzeroniThrow, PlayerId, ThrowId } from "./domain/models.ts";
+import type {
+  HyzeroniThrow,
+  PlayerId,
+  SimulatedFlightPath,
+  ThrowId,
+} from "./domain/models.ts";
 import type {
   ClientToServerEvents,
   ServerToClientEvents,
@@ -18,6 +23,15 @@ class FixtureTechDiscClient implements TechDiscClient {
     thrownAt: new Date(1_700_000_000_000),
     speedMph: 54,
     spinRpm: 1200,
+    launchAngle: 8,
+    releaseState: {
+      releaseHyzerAngle: -4,
+      releaseNoseAngle: 1.5,
+      gamma: 0.1,
+      wx: 2,
+      wy: 1,
+    },
+    flightNumbers: { speed: 9, glide: 5, turn: -1, weight: 175 },
   };
 
   async fetchServerTime(): Promise<number> {
@@ -41,6 +55,16 @@ class FixtureTechDiscClient implements TechDiscClient {
       }
       signal?.addEventListener("abort", () => resolve(null), { once: true });
     });
+  }
+
+  async simulateFlight(): Promise<SimulatedFlightPath> {
+    return {
+      t: [0, 5],
+      p: [
+        [0, 0, 1],
+        [181.8 * 0.3048, 0, 0],
+      ],
+    };
   }
 }
 
@@ -76,24 +100,11 @@ test("connects telemetry to a scored throw and streams game results", async () =
     const telemetryReceived = new Promise<HyzeroniThrow>((resolve) => {
       socket.once("session:telemetry", resolve);
     });
+    const scoredThrow = waitForScoredThrow(socket);
     socket.emit("session:subscribe", playerId);
     const telemetry = await telemetryReceived;
     assert.equal(telemetry.speedMph, 54);
 
-    const scoredThrow = waitForScoredThrow(socket);
-    const scoreResponse = await fetch(
-      `http://127.0.0.1:${address.port}/api/throws`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          playerId,
-          telemetryId: telemetry.id,
-          distanceToBasket: 18.2,
-        }),
-      },
-    );
-    assert.equal(scoreResponse.status, 201);
     const event = await scoredThrow;
     assert.equal(event.type, "THROW_RECEIVED");
     if (event.type === "THROW_RECEIVED") {
@@ -105,13 +116,26 @@ test("connects telemetry to a scored throw and streams game results", async () =
       `http://127.0.0.1:${address.port}/api/game`,
     );
     const state = (await stateResponse.json()) as {
-      behemoth: { hungerScore: number };
+      basketDistanceFromTeeFeet: number;
+      behemoth: {
+        stage: string;
+        hungerScore: number;
+        deliveries: number;
+        pizzasFed: number;
+      };
       leaderboard: Array<{ playerName: string; bestDistanceToPin: number }>;
       recordedThrows: Array<{ playerName: string }>;
     };
+    assert.equal(state.basketDistanceFromTeeFeet, 200);
     assert.equal(state.behemoth.hungerScore, -2);
+    assert.equal(state.behemoth.deliveries, 1);
+    assert.equal(state.behemoth.pizzasFed, 0);
+    assert.equal(state.behemoth.stage, "Sleeping");
     assert.equal(state.leaderboard[0]?.playerName, "Chris");
-    assert.equal(state.leaderboard[0]?.bestDistanceToPin, 18.2);
+    assert.ok(
+      Math.abs((state.leaderboard[0]?.bestDistanceToPin ?? 0) - 18.2) <
+        0.000001,
+    );
     assert.equal(state.recordedThrows[0]?.playerName, "Chris");
 
     const closeResponse = await fetch(

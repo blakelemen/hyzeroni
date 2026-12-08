@@ -18,6 +18,15 @@ const telemetry = {
   launchAngle: 8,
   wobble: 2,
   warningStatus: "Measured throw",
+  upsideDown: false,
+  releaseState: {
+    releaseHyzerAngle: -4,
+    releaseNoseAngle: 1.5,
+    gamma: 0.1,
+    wx: 2,
+    wy: 1,
+  },
+  flightNumbers: { speed: 9, glide: 5, turn: -1, weight: 175 },
 };
 
 test("authenticates, converts telemetry, and stores the raw response", async () => {
@@ -49,6 +58,9 @@ test("authenticates, converts telemetry, and stores the raw response", async () 
   assert.equal(result?.thrownAt.toISOString(), new Date(telemetry.throwTime).toISOString());
   assert.equal(result?.speedMph, telemetry.speedMph);
   assert.equal(result?.warningStatus, telemetry.warningStatus);
+  assert.deepEqual(result?.releaseState, telemetry.releaseState);
+  assert.deepEqual(result?.flightNumbers, telemetry.flightNumbers);
+  assert.equal(result?.upsideDown, false);
 
   const [storedResponse] = responseStore.getAll();
   assert.equal(storedResponse?.body, rawBody);
@@ -122,4 +134,60 @@ test("stores malformed successful responses before rejecting their telemetry", a
     TechDiscResponseError,
   );
   assert.equal(responseStore.getAll()[0]?.body, '{"throwTime":"invalid"}');
+});
+
+test("simulates measured telemetry and returns flight positions", async () => {
+  const responseStore = new InMemoryTechDiscResponseStore();
+  const path = {
+    t: [0, 5],
+    p: [
+      [0, 0, 1],
+      [30, 2, 0],
+    ],
+  };
+  let requestedUrl = "";
+  let requestInit: RequestInit | undefined;
+  const adapter = new TechDiscAdapter({
+    token: "play-token",
+    responseStore,
+    fetcher: async (input, init) => {
+      requestedUrl = String(input);
+      requestInit = init;
+      return new Response(JSON.stringify(path), { status: 200 });
+    },
+  });
+
+  const result = await adapter.simulateFlight({
+    id: "throw-1" as ThrowId,
+    throwTime: telemetry.throwTime,
+    thrownAt: new Date(telemetry.throwTime),
+    speedMph: telemetry.speedMph,
+    spinRpm: telemetry.spinRpm,
+    launchAngle: telemetry.launchAngle,
+    releaseState: telemetry.releaseState,
+    flightNumbers: telemetry.flightNumbers,
+    upsideDown: telemetry.upsideDown,
+  });
+
+  assert.equal(requestedUrl, `${TECHDISC_API_BASE_URL}/v2/flights`);
+  assert.equal(requestInit?.method, "POST");
+  assert.equal(
+    new Headers(requestInit?.headers).get("Authorization"),
+    "Bearer play-token",
+  );
+  assert.equal(
+    new Headers(requestInit?.headers).get("Content-Type"),
+    "application/json",
+  );
+  assert.deepEqual(JSON.parse(String(requestInit?.body)), {
+    speedMph: telemetry.speedMph,
+    spinRpm: telemetry.spinRpm,
+    launchAngle: telemetry.launchAngle,
+    releaseState: telemetry.releaseState,
+    flightNumbers: telemetry.flightNumbers,
+    maxVerticalDrop: 1,
+    upsideDown: false,
+  });
+  assert.deepEqual(result, path);
+  assert.equal(responseStore.getAll()[0]?.body, JSON.stringify(path));
 });

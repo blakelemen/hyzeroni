@@ -1,10 +1,11 @@
 import { CompetitionEngine } from "../domain/competition-engine.ts";
+import { calculateDistanceToBasket } from "../domain/landing-distance.ts";
 import { TechDiscApiError } from "../infrastructure/techdisc-adapter.ts";
 import type {
   DistanceFeet,
   HyzeroniThrow,
   PlayerId,
-  Throw,
+  SimulatedFlightPath,
   ThrowId,
 } from "../domain/models.ts";
 
@@ -14,6 +15,10 @@ export interface TechDiscClient {
     afterTime: number,
     signal?: AbortSignal,
   ): Promise<HyzeroniThrow | null>;
+  simulateFlight(
+    telemetry: HyzeroniThrow,
+    signal?: AbortSignal,
+  ): Promise<SimulatedFlightPath>;
 }
 
 interface TechDiscSession {
@@ -72,38 +77,6 @@ export class TechDiscSessionService {
     return true;
   }
 
-  recordThrow(
-    playerId: PlayerId,
-    telemetryId: ThrowId,
-    distanceToBasket: number,
-  ): Throw {
-    if (!Number.isFinite(distanceToBasket) || distanceToBasket < 0) {
-      throw new RangeError("Distance to basket must be finite and non-negative.");
-    }
-
-    const session = this.sessions.get(playerId);
-    const telemetry = session?.pendingThrows.get(telemetryId);
-    if (!session || !telemetry) {
-      throw new Error("The TechDisc throw is not pending for this player.");
-    }
-
-    const result = this.options.competition.recordThrow(
-      playerId,
-      distanceToBasket as DistanceFeet,
-      telemetry,
-    );
-    session.pendingThrows.delete(telemetryId);
-
-    const player = this.options.competition.getPlayer(playerId);
-    if (player?.throwSlots.every((slot) => slot !== null)) {
-      session.controller?.abort();
-      this.sessions.delete(playerId);
-      this.options.onThrowLimit(playerId);
-    }
-
-    return result;
-  }
-
   closeSession(playerId: PlayerId): boolean {
     const session = this.sessions.get(playerId);
     if (!session) return false;
@@ -118,6 +91,12 @@ export class TechDiscSessionService {
     signal: AbortSignal,
   ): Promise<void> {
     try {
+      for (const telemetry of session.pendingThrows.values()) {
+        if (!(await this.scoreTelemetry(playerId, session, telemetry, signal))) {
+          return;
+        }
+      }
+
       while (!signal.aborted) {
         const player = this.options.competition.getPlayer(playerId);
         if (!player) return;
@@ -139,8 +118,16 @@ export class TechDiscSessionService {
           if (!telemetry) continue;
 
           session.cursor = telemetry.throwTime;
-          session.pendingThrows.set(telemetry.id, telemetry);
           this.options.onTelemetry(playerId, telemetry);
+          if (telemetry.speedMph !== undefined && telemetry.speedMph < 10) {
+            continue;
+          }
+          session.pendingThrows.set(telemetry.id, telemetry);
+          if (
+            !(await this.scoreTelemetry(playerId, session, telemetry, signal))
+          ) {
+            return;
+          }
         } catch (error) {
           if (signal.aborted || isAbortError(error)) return;
           if (
@@ -163,6 +150,44 @@ export class TechDiscSessionService {
     } finally {
       session.polling = false;
     }
+  }
+
+  private async scoreTelemetry(
+    playerId: PlayerId,
+    session: TechDiscSession,
+    telemetry: HyzeroniThrow,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    let distanceToBasket: DistanceFeet;
+    try {
+      const flight = await session.client.simulateFlight(telemetry, signal);
+      distanceToBasket = calculateDistanceToBasket(flight);
+    } catch (error) {
+      if (!signal.aborted) {
+        this.options.onError(
+          playerId,
+          `Unable to score this throw: ${errorMessage(error)}`,
+        );
+      }
+      return false;
+    }
+
+    if (signal.aborted) return false;
+    this.options.competition.recordThrow(
+      playerId,
+      distanceToBasket,
+      telemetry,
+    );
+    session.pendingThrows.delete(telemetry.id);
+
+    const player = this.options.competition.getPlayer(playerId);
+    if (player?.throwSlots.every((slot) => slot !== null)) {
+      session.controller?.abort();
+      this.sessions.delete(playerId);
+      this.options.onThrowLimit(playerId);
+      return false;
+    }
+    return true;
   }
 }
 

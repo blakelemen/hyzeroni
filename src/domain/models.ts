@@ -43,6 +43,29 @@ export interface HyzeroniThrow {
   launchAngle?: number;
   wobble?: number;
   warningStatus?: string;
+  upsideDown?: boolean;
+  releaseState?: TechDiscReleaseState;
+  flightNumbers?: Partial<TechDiscFlightNumbers>;
+}
+
+export interface TechDiscReleaseState {
+  releaseHyzerAngle: number;
+  releaseNoseAngle: number;
+  gamma: number;
+  wx: number;
+  wy: number;
+}
+
+export interface TechDiscFlightNumbers {
+  speed: number;
+  glide: number;
+  turn: number;
+  weight: number;
+}
+
+export interface SimulatedFlightPath {
+  t: readonly number[];
+  p: readonly (readonly [number, number, number])[];
 }
 
 export interface Player {

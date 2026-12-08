@@ -162,6 +162,11 @@ button:disabled {
   background: #263328;
 }
 
+#retry-scoring-button {
+  min-height: 36px;
+  margin-top: 12px;
+}
+
 .help,
 .status {
   margin: 10px 0 0;
@@ -371,15 +376,6 @@ footer a:hover {
 
 .leaderboard-distance {
   color: var(--green);
-}
-
-.distance-form {
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-}
-
-.distance-form .status {
-  margin-top: 8px;
 }
 
 .result-impact {

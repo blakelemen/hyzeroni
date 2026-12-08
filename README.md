@@ -13,13 +13,16 @@ npm run dev
 
 Open <http://localhost:3000>. Enter a player name and a TechDisc Play token
 with throw access. When a TechDisc throw arrives, the page displays its sensor
-telemetry and asks for the measured distance to the basket. Submit that distance
-to score the throw and update the Behemoth and leaderboard.
+telemetry while the server requests a TechDisc flight simulation. It measures
+the simulated landing point against a basket fixed 200 ft from the tee, then
+automatically scores the throw and updates the Behemoth and leaderboard.
 
-TechDisc telemetry does not include the basket distance, so distance is entered
-separately. The server associates each measurement with the pending telemetry
-and applies the game rules. The bearer token stays on the server for the
-session and is not saved.
+The basket is placed along the simulator's forward axis. The scored pin distance
+is calculated from the horizontal simulated landing coordinates, so it is an
+estimate from TechDisc's flight model rather than a measured GPS landing point.
+Simulation requires complete throw telemetry and disc flight numbers; if the
+API cannot produce a landing point, the UI reports the error and allows retry.
+The bearer token stays on the server for the session and is not saved.
 
 The current competition, sessions, and raw TechDisc responses use in-memory
 stores and are lost when the server restarts. The repository and response-store
@@ -32,7 +35,8 @@ npm test
 npm run typecheck
 ```
 
-The TechDisc integration uses the v2 API: `GET /v2/time` seeds the cursor, then
-`GET /v2/throws/latest/wait` receives new telemetry. See the
+The TechDisc integration uses the v2 API: `GET /v2/time` seeds the cursor,
+`GET /v2/throws/latest/wait` receives telemetry, and `POST /v2/flights`
+simulates its flight. See the
 [TechDisc API getting-started guide](https://api.techdisc.com/v2/docs/getting-started.html)
 for token access and API limits.

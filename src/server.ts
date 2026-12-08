@@ -4,14 +4,13 @@ import { resolve } from "node:path";
 import { Server as SocketIOServer } from "socket.io";
 import { BehemothEngine } from "./domain/behemoth-engine.ts";
 import { CompetitionEngine } from "./domain/competition-engine.ts";
+import { BASKET_DISTANCE_FROM_TEE_FEET } from "./domain/landing-distance.ts";
 import type { CompetitionRepository } from "./domain/competition-repository.ts";
 import type { GameEvent } from "./domain/game-events.ts";
 import type {
   CompetitionId,
   HyzeroniThrow,
   PlayerId,
-  Throw,
-  ThrowId,
 } from "./domain/models.ts";
 import { TechDiscSessionService } from "./application/techdisc-session-service.ts";
 import type { TechDiscClient } from "./application/techdisc-session-service.ts";
@@ -99,6 +98,7 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
   app.get("/api/game", (_request, response) => {
     const players = competition.getPlayers();
     response.json({
+      basketDistanceFromTeeFeet: BASKET_DISTANCE_FROM_TEE_FEET,
       players: players.map((player) => ({
         id: player.id,
         displayName: player.displayName,
@@ -158,37 +158,6 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
         return;
       }
       next(error);
-    }
-  });
-
-  app.post("/api/throws", (request, response) => {
-    const body = asRecord(request.body);
-    const playerId = asPlayerId(body?.playerId);
-    const telemetryId = asThrowId(body?.telemetryId);
-    if (
-      !playerId ||
-      !telemetryId ||
-      typeof body?.distanceToBasket !== "number" ||
-      !Number.isFinite(body.distanceToBasket) ||
-      body.distanceToBasket < 0
-    ) {
-      response.status(400).json({
-        error: "Player, pending telemetry, and a non-negative basket distance are required.",
-      });
-      return;
-    }
-
-    try {
-      const throwRecord: Throw = sessionService.recordThrow(
-        playerId,
-        telemetryId,
-        body.distanceToBasket,
-      );
-      response.status(201).json({ throwRecord });
-    } catch (error) {
-      response.status(409).json({
-        error: error instanceof Error ? error.message : "The throw could not be recorded.",
-      });
     }
   });
 
@@ -261,12 +230,6 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 function asPlayerId(value: unknown): PlayerId | null {
   return typeof value === "string" && isUuid(value)
     ? (value as PlayerId)
-    : null;
-}
-
-function asThrowId(value: unknown): ThrowId | null {
-  return typeof value === "string" && isUuid(value)
-    ? (value as ThrowId)
     : null;
 }
 

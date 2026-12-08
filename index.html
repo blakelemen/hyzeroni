@@ -14,7 +14,7 @@
       <header class="masthead">
         <p class="eyebrow">HYZERONI · CTPIZZA CHALLENGE</p>
         <h1>Throw pizza.<br><span>Feed the Behemoth.</span></h1>
-        <p class="intro">Connect a TechDisc, make a throw, then enter its measured distance to the basket. Sensor telemetry and game results are matched on the server.</p>
+        <p class="intro">Connect a TechDisc and throw toward the fixed 200 ft basket. The server simulates the flight and scores each throw automatically.</p>
       </header>
 
       <section class="connection panel" aria-labelledby="connection-title">
@@ -37,6 +37,7 @@
           <p class="help">The token is sent to the server for this session only and is not saved.</p>
         </form>
         <p id="connection-status" class="status" role="status" aria-live="polite">Not connected</p>
+        <button id="retry-scoring-button" class="button-secondary" type="button" hidden>Retry scoring</button>
       </section>
 
       <section class="game-overview" aria-label="Competition status">
@@ -44,6 +45,7 @@
           <p class="eyebrow">BEHEMOTH</p>
           <h2 id="behemoth-stage">Sleeping</h2>
           <div class="behemoth-stats">
+            <span>Basket <strong id="basket-distance-from-tee">200 ft</strong></span>
             <span>Hunger <strong id="hunger-score">0</strong></span>
             <span>Fed <strong id="pizzas-fed">0</strong></span>
             <span>Deliveries <strong id="delivery-count">0</strong></span>
@@ -69,7 +71,7 @@
             <p class="eyebrow">02 / TECHDISC</p>
             <h2 id="telemetry-title">Throw received</h2>
           </div>
-          <p id="pending-count" class="count">1 pending</p>
+          <p id="pending-count" class="count">Waiting for throw</p>
         </div>
         <article class="throw-card panel">
           <div class="throw-topline">
@@ -77,14 +79,7 @@
             <span id="pending-badge" class="throw-badge">Measured throw</span>
           </div>
           <div id="pending-metrics" class="metrics"></div>
-          <form id="throw-result-form" class="distance-form">
-            <label for="basket-distance">Measured distance to basket (ft)</label>
-            <div class="token-row">
-              <input id="basket-distance" name="distanceToBasket" type="number" min="0" step="0.1" placeholder="e.g. 18.2" required>
-              <button id="record-throw-button" type="submit">Record throw</button>
-            </div>
-            <p id="distance-error" class="status error" role="alert" hidden></p>
-          </form>
+          <p class="help">The landing point is simulated from the measured release and disc flight numbers.</p>
         </article>
       </section>
 
@@ -98,13 +93,13 @@
         </div>
         <div id="empty-state" class="empty-state panel">
           <span class="empty-mark" aria-hidden="true">↗</span>
-          <p>Connect your TechDisc to receive telemetry, then enter the basket distance to score the throw.</p>
+          <p>Connect your TechDisc to receive telemetry. Throws are simulated to the fixed 200 ft basket and scored automatically.</p>
         </div>
         <ol id="throw-list" class="throw-list" aria-live="polite"></ol>
       </section>
 
       <footer>
-        <p>Three throws per player. TechDisc supplies disc telemetry; basket distance is measured separately.</p>
+        <p>Three throws per player. Basket placement is fixed at 200 ft from the tee along the simulated forward axis.</p>
         <a href="https://api.techdisc.com/v2/docs/getting-started.html" target="_blank" rel="noreferrer">TechDisc API getting started <span aria-hidden="true">↗</span></a>
       </footer>
     </main>

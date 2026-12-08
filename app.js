@@ -10,10 +10,8 @@ const pendingCount = document.querySelector("#pending-count");
 const pendingTime = document.querySelector("#pending-time");
 const pendingBadge = document.querySelector("#pending-badge");
 const pendingMetrics = document.querySelector("#pending-metrics");
-const throwResultForm = document.querySelector("#throw-result-form");
-const basketDistanceInput = document.querySelector("#basket-distance");
-const recordThrowButton = document.querySelector("#record-throw-button");
-const distanceError = document.querySelector("#distance-error");
+const retryScoringButton = document.querySelector("#retry-scoring-button");
+const basketDistance = document.querySelector("#basket-distance-from-tee");
 const throwCount = document.querySelector("#throw-count");
 const throwList = document.querySelector("#throw-list");
 const emptyState = document.querySelector("#empty-state");
@@ -25,14 +23,14 @@ const pizzasFed = document.querySelector("#pizzas-fed");
 const deliveryCount = document.querySelector("#delivery-count");
 
 const socket = io();
-const pendingThrows = [];
 let activePlayerId = null;
+let latestTelemetry = null;
 let gameStateRequest;
 let refreshQueued = false;
 
 form.addEventListener("submit", connect);
 disconnectButton.addEventListener("click", () => void disconnect());
-throwResultForm.addEventListener("submit", recordThrow);
+retryScoringButton.addEventListener("click", retryScoring);
 
 socket.on("connect", () => {
   if (activePlayerId) socket.emit("session:subscribe", activePlayerId);
@@ -40,11 +38,14 @@ socket.on("connect", () => {
 });
 
 socket.on("session:telemetry", (telemetry) => {
-  if (!pendingThrows.some((item) => item.id === telemetry.id)) {
-    pendingThrows.push(telemetry);
-  }
+  latestTelemetry = telemetry;
+  retryScoringButton.hidden = true;
   renderPendingThrow();
-  setStatus("TechDisc throw received. Enter its measured distance to the basket.");
+  setStatus(
+    Number.isFinite(telemetry.speedMph) && telemetry.speedMph < 10
+      ? "Low-speed attempt received. Make a full-speed throw to score it."
+      : "Throw received. Simulating its flight to the fixed 200 ft basket…",
+  );
 });
 
 socket.on("session:error", ({ message }) => {
@@ -52,11 +53,19 @@ socket.on("session:error", ({ message }) => {
     activePlayerId = null;
     sessionStorage.removeItem("hyzeroniPlayerId");
     setSessionActive(false);
+    retryScoringButton.hidden = true;
+  } else if (latestTelemetry && activePlayerId) {
+    pendingCount.textContent = "Scoring failed";
+    retryScoringButton.hidden = false;
   }
   setStatus(message, true);
 });
 
 socket.on("session:throw-limit", () => {
+  activePlayerId = null;
+  sessionStorage.removeItem("hyzeroniPlayerId");
+  setSessionActive(false);
+  retryScoringButton.hidden = true;
   setStatus("All three throws have been recorded.");
 });
 
@@ -87,7 +96,7 @@ async function connect(event) {
     tokenInput.value = "";
     setSessionActive(true);
     socket.emit("session:subscribe", activePlayerId);
-    setStatus("Connected. Make a throw, then enter its basket distance.");
+    setStatus("Connected. Make a throw to score it automatically.");
     await refreshGameState();
   } catch (error) {
     setFormBusy(false);
@@ -105,7 +114,8 @@ async function disconnect() {
     });
     activePlayerId = null;
     sessionStorage.removeItem("hyzeroniPlayerId");
-    pendingThrows.length = 0;
+    latestTelemetry = null;
+    retryScoringButton.hidden = true;
     renderPendingThrow();
     setSessionActive(false);
     setStatus("Disconnected");
@@ -114,40 +124,15 @@ async function disconnect() {
   }
 }
 
-async function recordThrow(event) {
-  event.preventDefault();
-  const pending = pendingThrows[0];
-  const distanceToBasket = Number(basketDistanceInput.value);
-  if (!pending || !activePlayerId) {
-    setStatus("Connect and wait for a TechDisc throw first.", true);
-    return;
-  }
-  if (!Number.isFinite(distanceToBasket) || distanceToBasket < 0) {
-    showDistanceError("Enter a valid, non-negative distance.");
-    return;
-  }
-
-  recordThrowButton.disabled = true;
-  showDistanceError("");
-  try {
-    await requestJson("/api/throws", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        playerId: activePlayerId,
-        telemetryId: pending.id,
-        distanceToBasket,
-      }),
-    });
-    pendingThrows.shift();
-    basketDistanceInput.value = "";
-    renderPendingThrow();
-    setStatus("Throw scored.");
-  } catch (error) {
-    showDistanceError(errorMessage(error));
-  } finally {
-    recordThrowButton.disabled = false;
-  }
+function retryScoring() {
+  if (!activePlayerId) return;
+  retryScoringButton.disabled = true;
+  pendingCount.textContent = "Retrying simulation…";
+  setStatus("Retrying the flight simulation…");
+  socket.emit("session:subscribe", activePlayerId);
+  setTimeout(() => {
+    retryScoringButton.disabled = false;
+  }, 1000);
 }
 
 async function requestJson(url, options = {}) {
@@ -193,6 +178,11 @@ function handleGameEvent(event) {
   switch (event.type) {
     case "THROW_RECEIVED":
       gameMessage.textContent = `${event.throwRecord.competitiveScore.distanceToPin.toFixed(1)} ft — ${formatZone(event.zone)}.`;
+      if (event.throwRecord.techDiscTelemetry?.id === latestTelemetry?.id) {
+        pendingCount.textContent = "Scored";
+        retryScoringButton.hidden = true;
+        setStatus("Throw scored automatically.");
+      }
       break;
     case "PIZZA_DELIVERED":
       gameMessage.textContent = `${formatZone(event.zone)} delivery: ${formatHunger(event.impact.hungerDelta)}.`;
@@ -216,6 +206,7 @@ function handleGameEvent(event) {
 
 function renderGameState(state) {
   behemothStage.textContent = state.behemoth.stage;
+  basketDistance.textContent = `${state.basketDistanceFromTeeFeet} ft`;
   hungerScore.textContent = state.behemoth.hungerScore;
   pizzasFed.textContent = state.behemoth.pizzasFed;
   deliveryCount.textContent = state.behemoth.deliveries;
@@ -300,15 +291,17 @@ function createThrowCard(entry) {
 }
 
 function renderPendingThrow() {
-  const pending = pendingThrows[0];
+  const pending = latestTelemetry;
   pendingSection.hidden = !pending;
   if (!pending) return;
 
-  pendingCount.textContent = `${pendingThrows.length} pending`;
-  pendingTime.dateTime = new Date(pending.throwTime).toISOString();
-  pendingTime.textContent = `${pendingTime.dateTime.replace("T", " ").slice(0, 19)} UTC`;
   const isLowSpeed =
     Number.isFinite(pending.speedMph) && pending.speedMph < 10;
+  pendingCount.textContent = isLowSpeed
+    ? "Not scored: low speed"
+    : "Simulating flight";
+  pendingTime.dateTime = new Date(pending.throwTime).toISOString();
+  pendingTime.textContent = `${pendingTime.dateTime.replace("T", " ").slice(0, 19)} UTC`;
   pendingBadge.textContent = isLowSpeed
     ? "Low speed"
     : pending.warningStatus || "Measured throw";
@@ -358,11 +351,6 @@ function setFormBusy(busy) {
   playerNameInput.disabled = busy;
   tokenInput.disabled = busy;
   connectButton.disabled = busy;
-}
-
-function showDistanceError(message) {
-  distanceError.textContent = message;
-  distanceError.hidden = !message;
 }
 
 function setStatus(message, isError = false) {

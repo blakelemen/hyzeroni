@@ -1,4 +1,10 @@
-import type { HyzeroniThrow, ThrowId } from "../domain/models.ts";
+import type {
+  HyzeroniThrow,
+  SimulatedFlightPath,
+  TechDiscFlightNumbers,
+  TechDiscReleaseState,
+  ThrowId,
+} from "../domain/models.ts";
 import type {
   RawTechDiscResponse,
   TechDiscResponseStore,
@@ -10,6 +16,19 @@ export interface TechDiscRetryOptions {
   maxAttempts: number;
   baseDelayMs: number;
   maxDelayMs: number;
+}
+
+interface SimulationRequest {
+  speedMph: number;
+  spinRpm: number;
+  launchAngle: number;
+  flightNumbers: TechDiscFlightNumbers;
+  maxVerticalDrop: number;
+  releaseState?: TechDiscReleaseState;
+  hyzerAngle?: number;
+  noseAngle?: number;
+  wobble?: number;
+  upsideDown?: boolean;
 }
 
 export interface TechDiscAdapterOptions {
@@ -41,7 +60,7 @@ export class TechDiscApiError extends Error {
   readonly responseBody: string;
 
   constructor(status: number, responseBody: string) {
-    super(`TechDisc request failed with status ${status}.`);
+    super(apiErrorMessage(status, responseBody));
     this.name = "TechDiscApiError";
     this.status = status;
     this.responseBody = responseBody;
@@ -105,6 +124,20 @@ export class TechDiscAdapter {
     return this.convertResponse(body);
   }
 
+  async simulateFlight(
+    telemetry: HyzeroniThrow,
+    signal?: AbortSignal,
+  ): Promise<SimulatedFlightPath> {
+    const requestBody = JSON.stringify(createSimulationRequest(telemetry));
+    const { response, body } = await this.request(
+      `${TECHDISC_API_BASE_URL}/v2/flights`,
+      signal,
+      { method: "POST", body: requestBody },
+    );
+    this.throwForHttpError(response, body);
+    return parseFlightPath(this.parseObject(body));
+  }
+
   async fetchServerTime(signal?: AbortSignal): Promise<number> {
     const requestUrl = `${TECHDISC_API_BASE_URL}/v2/time`;
     const { response, body } = await this.request(requestUrl, signal);
@@ -128,13 +161,18 @@ export class TechDiscAdapter {
   private async request(
     requestUrl: string,
     signal?: AbortSignal,
+    options: { method: "GET" | "POST"; body?: string } = { method: "GET" },
   ): Promise<{ response: Response; body: string }> {
     for (let attempt = 1; attempt <= this.retry.maxAttempts; attempt += 1) {
       let response: Response;
       try {
         response = await this.fetcher(requestUrl, {
-          method: "GET",
-          headers: { Authorization: `Bearer ${this.token}` },
+          method: options.method,
+          headers: {
+            Authorization: `Bearer ${this.token}`,
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+          },
+          ...(options.body ? { body: options.body } : {}),
           signal,
         });
       } catch (error) {
@@ -196,6 +234,9 @@ export class TechDiscAdapter {
       launchAngle: readOptionalNumber(record, "launchAngle"),
       wobble: readOptionalNumber(record, "wobble"),
       warningStatus: readOptionalString(record, "warningStatus"),
+      upsideDown: readOptionalBoolean(record, "upsideDown"),
+      releaseState: readOptionalReleaseState(record),
+      flightNumbers: readOptionalFlightNumbers(record),
     };
   }
 
@@ -266,6 +307,242 @@ function readOptionalString(
     );
   }
   return value;
+}
+
+function readOptionalBoolean(
+  record: Record<string, unknown>,
+  field: string,
+): boolean | undefined {
+  const value = record[field];
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "boolean") {
+    throw new TechDiscResponseError(
+      `TechDisc returned an invalid ${field} telemetry value.`,
+    );
+  }
+  return value;
+}
+
+function readOptionalReleaseState(
+  record: Record<string, unknown>,
+): HyzeroniThrow["releaseState"] {
+  const value = record.releaseState;
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new TechDiscResponseError(
+      "TechDisc returned an invalid releaseState telemetry value.",
+    );
+  }
+
+  const source = value as Record<string, unknown>;
+  return {
+    releaseHyzerAngle: readReleaseStateNumber(source, "releaseHyzerAngle"),
+    releaseNoseAngle: readReleaseStateNumber(source, "releaseNoseAngle"),
+    gamma: readReleaseStateNumber(source, "gamma"),
+    wx: readReleaseStateNumber(source, "wx"),
+    wy: readReleaseStateNumber(source, "wy"),
+  };
+}
+
+function readReleaseStateNumber(
+  source: Record<string, unknown>,
+  field: keyof TechDiscReleaseState,
+): number {
+  const value = source[field];
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new TechDiscResponseError(
+      "TechDisc returned an incomplete releaseState telemetry value.",
+    );
+  }
+  return value;
+}
+
+function readOptionalFlightNumbers(
+  record: Record<string, unknown>,
+): HyzeroniThrow["flightNumbers"] {
+  const value = record.flightNumbers;
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new TechDiscResponseError(
+      "TechDisc returned an invalid flightNumbers telemetry value.",
+    );
+  }
+
+  const source = value as Record<string, unknown>;
+  const result: Partial<TechDiscFlightNumbers> = {};
+  for (const field of ["speed", "glide", "turn", "weight"] as const) {
+    const fieldValue = source[field];
+    if (fieldValue === undefined || fieldValue === null) continue;
+    if (typeof fieldValue !== "number" || !Number.isFinite(fieldValue)) {
+      throw new TechDiscResponseError(
+        `TechDisc returned an invalid flightNumbers.${field} value.`,
+      );
+    }
+    result[field] = fieldValue;
+  }
+  return result;
+}
+
+function createSimulationRequest(telemetry: HyzeroniThrow): SimulationRequest {
+  const speedMph = requireTelemetryNumber(telemetry.speedMph, "speedMph");
+  if (speedMph < 10) {
+    throw new TechDiscResponseError(
+      "TechDisc cannot simulate throws below 10 mph; this throw cannot be scored.",
+    );
+  }
+  const spinRpm = requireTelemetryNumber(telemetry.spinRpm, "spinRpm");
+  if (spinRpm === 0) {
+    throw new TechDiscResponseError(
+      "TechDisc cannot simulate a throw with zero spin; this throw cannot be scored.",
+    );
+  }
+  const launchAngle = requireTelemetryNumber(
+    telemetry.launchAngle,
+    "launchAngle",
+  );
+  const flightNumbers = telemetry.flightNumbers;
+  if (!flightNumbers) {
+    throw new TechDiscResponseError(
+      "TechDisc did not provide disc flight numbers; this throw cannot be scored.",
+    );
+  }
+  const completeFlightNumbers = {
+    speed: requireTelemetryNumber(flightNumbers.speed, "flightNumbers.speed"),
+    glide: requireTelemetryNumber(flightNumbers.glide, "flightNumbers.glide"),
+    turn: requireTelemetryNumber(flightNumbers.turn, "flightNumbers.turn"),
+    weight: requireTelemetryNumber(flightNumbers.weight, "flightNumbers.weight"),
+  };
+  validateFlightNumbers(completeFlightNumbers);
+
+  const request: SimulationRequest = {
+    speedMph,
+    spinRpm,
+    launchAngle,
+    flightNumbers: completeFlightNumbers,
+    maxVerticalDrop: 1,
+  };
+  if (telemetry.releaseState) {
+    request.releaseState = telemetry.releaseState;
+  } else {
+    request.hyzerAngle = requireTelemetryNumber(
+      telemetry.hyzerAngle,
+      "hyzerAngle",
+    );
+    request.noseAngle = requireTelemetryNumber(
+      telemetry.noseAngle,
+      "noseAngle",
+    );
+    request.wobble = telemetry.wobble ?? 0;
+  }
+  if (typeof telemetry.upsideDown === "boolean") {
+    request.upsideDown = telemetry.upsideDown;
+  }
+  return request;
+}
+
+function requireTelemetryNumber(
+  value: number | undefined,
+  field: string,
+): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new TechDiscResponseError(
+      `TechDisc did not provide a valid ${field}; this throw cannot be scored.`,
+    );
+  }
+  return value;
+}
+
+function validateFlightNumbers(
+  flightNumbers: TechDiscFlightNumbers,
+): void {
+  const ranges = {
+    speed: [0, 14],
+    glide: [1, 6],
+    turn: [-4, 3],
+    weight: [135, 180],
+  } as const;
+  for (const field of Object.keys(ranges) as (keyof TechDiscFlightNumbers)[]) {
+    const [minimum, maximum] = ranges[field];
+    const value = flightNumbers[field];
+    if (value < minimum || value > maximum) {
+      throw new TechDiscResponseError(
+        `TechDisc flightNumbers.${field} is outside the simulator range; this throw cannot be scored.`,
+      );
+    }
+  }
+}
+
+function parseFlightPath(
+  record: Record<string, unknown>,
+): SimulatedFlightPath {
+  if (!Array.isArray(record.t) || !Array.isArray(record.p)) {
+    throw new TechDiscResponseError(
+      "TechDisc returned an invalid simulated flight path.",
+    );
+  }
+  if (record.t.length === 0 || record.t.length !== record.p.length) {
+    throw new TechDiscResponseError(
+      "TechDisc returned flight arrays with inconsistent lengths.",
+    );
+  }
+
+  const times: number[] = [];
+  for (const value of record.t) {
+    if (
+      typeof value !== "number" ||
+      !Number.isFinite(value) ||
+      value < 0 ||
+      value > 15 ||
+      (times.length > 0 && value <= times[times.length - 1]!)
+    ) {
+      throw new TechDiscResponseError(
+        "TechDisc returned invalid flight timestamps.",
+      );
+    }
+    times.push(value);
+  }
+
+  const positions: [number, number, number][] = [];
+  for (const position of record.p) {
+    if (!Array.isArray(position) || position.length !== 3) {
+      throw new TechDiscResponseError(
+        "TechDisc returned an invalid flight position.",
+      );
+    }
+    const [north, west, up] = position;
+    if (
+      typeof north !== "number" ||
+      typeof west !== "number" ||
+      typeof up !== "number" ||
+      !Number.isFinite(north) ||
+      !Number.isFinite(west) ||
+      !Number.isFinite(up)
+    ) {
+      throw new TechDiscResponseError(
+        "TechDisc returned an invalid flight position.",
+      );
+    }
+    positions.push([north, west, up]);
+  }
+
+  return { t: times, p: positions };
+}
+
+function apiErrorMessage(status: number, body: string): string {
+  try {
+    const payload: unknown = JSON.parse(body);
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "error" in payload &&
+      typeof payload.error === "string"
+    ) {
+      return `TechDisc request failed with status ${status}: ${payload.error}`;
+    }
+  } catch {
+    // Keep the HTTP status when the error body is not JSON.
+  }
+  return `TechDisc request failed with status ${status}.`;
 }
 
 function validateRetryOptions(options: TechDiscRetryOptions): void {
