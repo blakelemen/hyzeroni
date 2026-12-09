@@ -1,6 +1,21 @@
 # Hyzeroni
 
-TechDisc-powered closest-to-the-pin pizza challenge.
+TechDisc-powered closest-to-the-pin pizza delivery challenge.
+
+## Gameplay
+
+Deliver pizzas. Fight back the Behemoth.
+Deliver pizzas to disc golfers with the munchies while fighting back a swamp monster together.
+
+HOW THE GAME WORKS
+Every throw changes the battle
+
+Improve your standing. You get three throws; your closest shot to the basket counts on the leaderboard.
+Help the community. Circle 2, Circle 1, and Parked shots deliver pizzas and lower the Behemoth's hunger.
+Hurt the community. Land outside Circle 2 and your shot falls into the swamp, feeding the Behemoth and raising its hunger.
+
+Trigger Behemoth events.
+Three deliveries by one player spark a Pizza Party, pushing the monster back once it has awakened.
 
 <img width="400" height="412" alt="20261207_213237945_iOS" src="https://github.com/user-attachments/assets/c13c454d-e88e-4448-80a9-92dd7f56be1d" />
 
