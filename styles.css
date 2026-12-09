@@ -111,10 +111,6 @@ label {
   font-weight: 600;
 }
 
-.form-field + .form-field {
-  margin-top: 20px;
-}
-
 .token-row {
   display: flex;
   gap: 9px;
