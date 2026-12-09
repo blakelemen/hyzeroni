@@ -57,11 +57,42 @@ h1 span {
 }
 
 .intro {
-  max-width: 490px;
+  max-width: none;
   margin: 0;
   color: var(--muted);
   font-size: 16px;
   line-height: 1.65;
+  white-space: nowrap;
+}
+
+.game-guide {
+  margin: -20px 0 20px;
+  padding: 22px 24px;
+}
+
+.game-guide h2 {
+  margin-top: 5px;
+}
+
+.game-guide-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-guide-list li {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.game-guide-list strong {
+  color: #edf2e8;
 }
 
 .panel {
@@ -400,6 +431,12 @@ footer a:hover {
   margin-top: 10px;
 }
 
+@media (max-width: 760px) {
+  .intro {
+    white-space: normal;
+  }
+}
+
 @media (max-width: 560px) {
   .shell {
     width: min(100% - 28px, 840px);
@@ -408,6 +445,14 @@ footer a:hover {
 
   .connection {
     padding: 18px;
+  }
+
+  .game-guide {
+    padding: 18px;
+  }
+
+  .game-guide-list {
+    grid-template-columns: 1fr;
   }
 
   .token-row {
