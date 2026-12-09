@@ -2,6 +2,8 @@
 
 TechDisc-powered closest-to-the-pin pizza challenge.
 
+<img width="400" height="412" alt="20261207_213237945_iOS" src="https://github.com/user-attachments/assets/c13c454d-e88e-4448-80a9-92dd7f56be1d" />
+
 ## Run locally
 
 Requires Node.js 20 or newer.
