@@ -33,8 +33,23 @@ disconnectButton.addEventListener("click", () => void disconnect());
 retryScoringButton.addEventListener("click", retryScoring);
 
 socket.on("connect", () => {
-  if (activePlayerId) socket.emit("session:subscribe", activePlayerId);
+  if (activePlayerId) {
+    socket.emit("session:subscribe", activePlayerId);
+    setStatus("Connected. Make a throw to score it automatically.");
+  }
   void refreshGameState();
+});
+
+socket.on("disconnect", () => {
+  if (activePlayerId) {
+    setStatus("Live connection lost. Reconnecting…", true);
+  }
+});
+
+socket.on("connect_error", (error) => {
+  if (activePlayerId) {
+    setStatus(`Live connection failed: ${error.message}`, true);
+  }
 });
 
 socket.on("session:telemetry", (telemetry) => {
@@ -105,7 +120,11 @@ async function connect(event) {
     tokenInput.value = "";
     setSessionActive(true);
     socket.emit("session:subscribe", activePlayerId);
-    setStatus("Connected. Make a throw to score it automatically.");
+    setStatus(
+      socket.connected
+        ? "Connected. Make a throw to score it automatically."
+        : "Session created; waiting for the live server connection…",
+    );
     await refreshGameState();
   } catch (error) {
     setFormBusy(false);
@@ -254,7 +273,7 @@ function renderLeaderboard(entries) {
     best.textContent =
       entry.bestDistanceToPin === null
         ? "No throw"
-        : `${formatNumber(entry.bestDistanceToPin)} ft`;
+        : `${formatNumber(entry.bestDistanceToPin)} ft from basket`;
     item.append(rank, name, best);
     leaderboardList.append(item);
   }
@@ -292,7 +311,7 @@ function createThrowCard(entry) {
   const score = document.createElement("p");
   score.className = "result-impact";
   score.append(
-    document.createTextNode("Distance: "),
+    document.createTextNode("Radius from basket: "),
     strongText(`${formatNumber(throwRecord.competitiveScore.distanceToPin)} ft`),
     document.createTextNode(" · Community impact: "),
     strongText(formatHunger(throwRecord.communityImpact.hungerDelta)),

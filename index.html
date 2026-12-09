@@ -20,21 +20,25 @@
       <section class="connection panel" aria-labelledby="connection-title">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">01 / PLAYER</p>
+            <p class="eyebrow">PLAYER</p>
             <h2 id="connection-title">Join the challenge</h2>
           </div>
           <span id="connection-indicator" class="indicator" aria-hidden="true"></span>
         </div>
         <form id="connection-form">
-          <label for="player-name">Player name</label>
-          <input id="player-name" name="displayName" autocomplete="name" maxlength="60" placeholder="Your name" required>
-          <label for="token">TechDisc Play token</label>
-          <div class="token-row">
-            <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Play token" required>
-            <button id="connect-button" type="submit">Connect</button>
-            <button id="disconnect-button" class="button-secondary" type="button" hidden>Disconnect</button>
+          <div class="form-field">
+            <label for="player-name">Player name</label>
+            <input id="player-name" name="displayName" autocomplete="name" maxlength="60" placeholder="Your name" required>
           </div>
-          <p class="help">The token is sent to the server for this session only and is not saved.</p>
+          <div class="form-field">
+            <label for="token">TechDisc Play token</label>
+            <div class="token-row">
+              <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Play token" required>
+              <button id="connect-button" type="submit">Connect</button>
+              <button id="disconnect-button" class="button-secondary" type="button" hidden>Disconnect</button>
+            </div>
+            <p class="help">The token is sent to the server for this session only and is not saved.</p>
+          </div>
         </form>
         <p id="connection-status" class="status" role="status" aria-live="polite">Not connected</p>
         <button id="retry-scoring-button" class="button-secondary" type="button" hidden>Retry scoring</button>
@@ -55,7 +59,7 @@
         <section class="leaderboard panel" aria-labelledby="leaderboard-title">
           <div class="section-heading">
             <div>
-              <p class="eyebrow">CLOSEST WINS</p>
+              <p class="eyebrow">SCOREBOARD</p>
               <h2 id="leaderboard-title">Leaderboard</h2>
             </div>
           </div>
@@ -68,7 +72,7 @@
       <section id="pending-section" class="telemetry" aria-labelledby="telemetry-title" hidden>
         <div class="section-heading">
           <div>
-            <p class="eyebrow">02 / TECHDISC</p>
+            <p class="eyebrow">TECHDISC</p>
             <h2 id="telemetry-title">Throw received</h2>
           </div>
           <p id="pending-count" class="count">Waiting for throw</p>
@@ -86,7 +90,7 @@
       <section class="telemetry" aria-labelledby="results-title">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">03 / GAME RESULTS</p>
+            <p class="eyebrow">GAME RESULTS</p>
             <h2 id="results-title">Recorded throws</h2>
           </div>
           <p id="throw-count" class="count">0 throws</p>

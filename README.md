@@ -20,8 +20,10 @@ the simulated landing point against a basket fixed 200 ft from the tee, then
 automatically scores the throw and updates the Behemoth and leaderboard.
 
 The basket is placed along the simulator's forward axis. The scored pin distance
-is calculated from the horizontal simulated landing coordinates, so it is an
-estimate from TechDisc's flight model rather than a measured GPS landing point.
+is the horizontal radius from the basket to the simulated landing point, so it
+is an estimate from TechDisc's flight model rather than a measured GPS landing
+point. Parked is within a 5 ft radius, Circle 1 within 33 ft, and Circle 2 within
+66 ft of the basket.
 Simulation requires complete throw telemetry and disc flight numbers; if the
 API cannot produce a landing point, the UI reports the error and allows retry.
 The bearer token stays on the server for the session and is not saved.
