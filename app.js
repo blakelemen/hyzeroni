@@ -72,13 +72,13 @@ socket.on("session:telemetry", (telemetry) => {
     Number.isFinite(telemetry.speedMph) && telemetry.speedMph < 10;
   const message = isLowSpeed
     ? "Low-speed attempt received; it will not be scored."
-    : "Telemetry received; simulating flight to the 200 ft basket…";
+    : "Telemetry received; simulating flight to the 100 ft basket…";
   gameMessage.textContent = message;
   gameMessage.classList.remove("error");
   setStatus(
     isLowSpeed
       ? "Low-speed attempt received. Make a full-speed throw to score it."
-      : "Throw received. Simulating its flight to the fixed 200 ft basket…",
+      : "Throw received. Simulating its flight to the fixed 100 ft basket…",
   );
 });
 

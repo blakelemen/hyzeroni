@@ -48,7 +48,7 @@ class FixtureTechDiscClient implements TechDiscClient {
       t: [0, 5],
       p: [
         [0, 0, 1],
-        [181.8 * 0.3048, 0, 0],
+        [81.8 * 0.3048, 0, 0],
       ],
     };
   }
@@ -141,7 +141,7 @@ test("connects telemetry to a scored throw and streams game results", async () =
       leaderboard: Array<{ playerName: string; bestDistanceToPin: number }>;
       recordedThrows: Array<{ playerName: string }>;
     };
-    assert.equal(state.basketDistanceFromTeeFeet, 200);
+    assert.equal(state.basketDistanceFromTeeFeet, 100);
     assert.equal(state.behemoth.hungerScore, -2);
     assert.equal(state.behemoth.deliveries, 1);
     assert.equal(state.behemoth.pizzasFed, 0);
