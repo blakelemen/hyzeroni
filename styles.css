@@ -29,7 +29,7 @@ body {
 }
 
 .shell {
-  width: min(100% - 40px, 840px);
+  width: min(100% - 40px, 1280px);
   margin: 0 auto;
   padding: 70px 0 42px;
 }
@@ -338,10 +338,7 @@ footer a:hover {
 }
 
 .game-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 14px;
-  margin-top: 20px;
+  margin: 32px 0 38px;
 }
 
 .stage-card,
@@ -349,17 +346,32 @@ footer a:hover {
   padding: 22px;
 }
 
+.stage-card {
+  text-align: center;
+}
+
 .stage-card h2 {
   margin-top: 10px;
   color: var(--green);
-  font-size: 30px;
+  font-size: clamp(30px, 5vw, 46px);
+}
+
+.behemoth-image {
+  display: block;
+  width: min(100%, 72vh, 920px);
+  aspect-ratio: 1;
+  margin: 20px auto 0;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
 }
 
 .behemoth-stats {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px 18px;
-  margin-top: 18px;
+  margin-top: 22px;
   color: var(--muted);
   font: 11px "DM Mono", monospace;
 }
@@ -379,6 +391,10 @@ footer a:hover {
 
 .game-message.error {
   color: #ff9a87;
+}
+
+.leaderboard {
+  margin-top: 16px;
 }
 
 .leaderboard-list {
@@ -439,7 +455,7 @@ footer a:hover {
 
 @media (max-width: 560px) {
   .shell {
-    width: min(100% - 28px, 840px);
+    width: min(100% - 28px, 1280px);
     padding-top: 44px;
   }
 
@@ -471,7 +487,12 @@ footer a:hover {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .game-overview {
-    grid-template-columns: 1fr;
+  .behemoth-image {
+    width: min(100%, 72vh);
+  }
+
+  .stage-card,
+  .leaderboard {
+    padding: 18px;
   }
 }

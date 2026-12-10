@@ -147,6 +147,25 @@ test("connects telemetry to a scored throw and streams game results", async () =
     );
     assert.equal(state.recordedThrows[0]?.playerName, "Chris");
 
+    for (const stage of [
+      "sleeping",
+      "dormant",
+      "hungry",
+      "awakened",
+      "massive",
+      "legendary",
+    ]) {
+      const behemothImageResponse = await fetch(
+        `http://127.0.0.1:${address.port}/images/behemoth/${stage}.png`,
+      );
+      assert.equal(behemothImageResponse.status, 200, `${stage} image is served`);
+      assert.match(
+        behemothImageResponse.headers.get("content-type") ?? "",
+        /^image\/png/,
+        `${stage} image has the PNG content type`,
+      );
+    }
+
     const closeResponse = await fetch(
       `http://127.0.0.1:${address.port}/api/sessions/${playerId}/close`,
       { method: "POST" },

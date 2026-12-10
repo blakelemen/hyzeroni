@@ -18,9 +18,19 @@ const emptyState = document.querySelector("#empty-state");
 const gameMessage = document.querySelector("#game-message");
 const leaderboardList = document.querySelector("#leaderboard-list");
 const behemothStage = document.querySelector("#behemoth-stage");
+const behemothImage = document.querySelector("#behemoth-image");
 const hungerScore = document.querySelector("#hunger-score");
 const pizzasFed = document.querySelector("#pizzas-fed");
 const deliveryCount = document.querySelector("#delivery-count");
+
+const BEHEMOTH_IMAGE_BY_STAGE = {
+  Sleeping: "sleeping",
+  Dormant: "dormant",
+  Hungry: "hungry",
+  Awakened: "awakened",
+  Massive: "massive",
+  Legendary: "legendary",
+};
 
 const socket = io();
 let activePlayerId = null;
@@ -227,10 +237,10 @@ function handleGameEvent(event) {
       break;
     case "PIZZA_PARTY":
       gameMessage.textContent = `Pizza Party! ${event.playerId === activePlayerId ? "Your" : "A player's"} three deliveries weakened the Behemoth.`;
-      behemothStage.textContent = event.behemothStage;
+      renderBehemothStage(event.behemothStage);
       break;
     case "BEHEMOTH_STAGE_CHANGED":
-      behemothStage.textContent = event.currentStage;
+      renderBehemothStage(event.currentStage);
       gameMessage.textContent = `The Behemoth changed from ${event.previousStage} to ${event.currentStage}.`;
       gameMessage.classList.remove("error");
       break;
@@ -242,13 +252,24 @@ function handleGameEvent(event) {
 }
 
 function renderGameState(state) {
-  behemothStage.textContent = state.behemoth.stage;
+  renderBehemothStage(state.behemoth.stage);
   basketDistance.textContent = `${state.basketDistanceFromTeeFeet} ft`;
   hungerScore.textContent = state.behemoth.hungerScore;
   pizzasFed.textContent = state.behemoth.pizzasFed;
   deliveryCount.textContent = state.behemoth.deliveries;
   renderLeaderboard(state.leaderboard);
   renderThrows(state.recordedThrows);
+}
+
+function renderBehemothStage(stage) {
+  const imageName = BEHEMOTH_IMAGE_BY_STAGE[stage];
+  if (!imageName) {
+    throw new Error(`Unknown Behemoth stage: ${stage}`);
+  }
+
+  behemothStage.textContent = stage;
+  behemothImage.src = `/images/behemoth/${imageName}.png`;
+  behemothImage.alt = `The Behemoth is ${stage.toLowerCase()}.`;
 }
 
 function renderLeaderboard(entries) {

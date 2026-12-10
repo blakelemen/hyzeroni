@@ -18,6 +18,9 @@ the page displays its sensor telemetry while the server requests a TechDisc
 flight simulation. It measures
 the simulated landing point against a basket fixed 200 ft from the tee, then
 automatically scores the throw and updates the Behemoth and leaderboard.
+The Behemoth artwork follows its hunger stage, changing as scored throws move
+the hunger score across the Sleeping, Dormant, Hungry, Awakened, Massive, and
+Legendary thresholds.
 
 The basket is placed along the simulator's forward axis. The scored pin distance
 is the horizontal radius from the basket to the simulated landing point, so it
