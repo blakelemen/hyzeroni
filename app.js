@@ -72,13 +72,13 @@ socket.on("session:telemetry", (telemetry) => {
     Number.isFinite(telemetry.speedMph) && telemetry.speedMph < 10;
   const message = isLowSpeed
     ? "Low-speed attempt received; it will not be scored."
-    : "Telemetry received; simulating flight to the 100 ft basket…";
+    : "Telemetry received; simulating flight to the 150 ft basket…";
   gameMessage.textContent = message;
   gameMessage.classList.remove("error");
   setStatus(
     isLowSpeed
       ? "Low-speed attempt received. Make a full-speed throw to score it."
-      : "Throw received. Simulating its flight to the fixed 100 ft basket…",
+      : "Throw received. Simulating its flight to the fixed 150 ft basket…",
   );
 });
 
@@ -131,11 +131,7 @@ async function connect(event) {
   }
 
   setFormBusy(true);
-  setStatus(
-    previousPlayerId
-      ? "Adding the next player…"
-      : "Checking TechDisc connection…",
-  );
+  setStatus(previousPlayerId ? "" : "Checking TechDisc connection…");
   try {
     const result = await requestJson(
       previousPlayerId
@@ -157,16 +153,25 @@ async function connect(event) {
     setSessionAvailable(false);
     setSessionActive(true);
     socket.emit("session:subscribe", activePlayerId);
-    setStatus(
-      socket.connected
-        ? "Connected. Make a throw to score it automatically."
-        : "Session created; waiting for the live server connection…",
-    );
+    if (previousPlayerId) {
+      setStatus("");
+    } else {
+      setStatus(
+        socket.connected
+          ? "Connected. Make a throw to score it automatically."
+          : "Session created; waiting for the live server connection…",
+      );
+    }
     await refreshGameState();
   } catch (error) {
     setFormBusy(false);
     if (completedPlayerId) setSessionAvailable(true);
-    setStatus(errorMessage(error), true);
+    setStatus(
+      previousPlayerId
+        ? `Unable to add player: ${errorMessage(error)}`
+        : errorMessage(error),
+      true,
+    );
   }
 }
 
@@ -440,7 +445,7 @@ function setSessionAvailable(available) {
   tokenField.hidden = available;
   tokenInput.required = !available;
   tokenInput.disabled = available;
-  connectButton.textContent = available ? "Add player" : "Connect";
+  connectButton.textContent = available ? "Submit" : "Connect";
   playerNameInput.placeholder = available ? "Next player's name" : "Your name";
   disconnectButton.hidden = !available;
 }

@@ -64,7 +64,7 @@ class FakeTechDiscClient implements TechDiscClient {
       t: [0, 5],
       p: [
         [0, 0, 1],
-        [81.8 * 0.3048, 0, 0],
+        [131.8 * 0.3048, 0, 0],
       ],
     };
   }

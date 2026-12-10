@@ -1,6 +1,6 @@
 import type { DistanceFeet, SimulatedFlightPath } from "./models.ts";
 
-export const BASKET_DISTANCE_FROM_TEE_FEET = 100;
+export const BASKET_DISTANCE_FROM_TEE_FEET = 150;
 
 const METERS_PER_FOOT = 0.3048;
 const SIMULATION_TIME_LIMIT_SECONDS = 15;

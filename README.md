@@ -35,7 +35,7 @@ connected across players; after each player's three throws, enter the next
 player's name without reconnecting the disc. When a TechDisc throw arrives,
 the page displays its sensor telemetry while the server requests a TechDisc
 flight simulation. It measures
-the simulated landing point against a basket fixed 100 ft from the tee, then
+the simulated landing point against a basket fixed 150 ft from the tee, then
 automatically scores the throw and updates the Behemoth and leaderboard.
 The Behemoth artwork follows its hunger stage, changing as scored throws move
 the hunger score across the Sleeping, Dormant, Hungry, Awakened, Massive, and

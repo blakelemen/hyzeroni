@@ -4,7 +4,7 @@ import { calculateDistanceToBasket } from "./landing-distance.ts";
 import type { SimulatedFlightPath } from "./models.ts";
 
 test("calculates horizontal pin distance from the simulated landing point", () => {
-  const landingNorth = 81.8 * 0.3048;
+  const landingNorth = 131.8 * 0.3048;
   const flight: SimulatedFlightPath = {
     t: [0, 5],
     p: [
@@ -21,7 +21,7 @@ test("includes lateral landing error when measuring distance to the basket", () 
     t: [0, 5],
     p: [
       [0, 0, 1],
-      [100 * 0.3048, 3 * 0.3048, 0],
+      [150 * 0.3048, 3 * 0.3048, 0],
     ],
   };
 
