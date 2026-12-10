@@ -29,8 +29,10 @@ npm run dev
 ```
 
 Open <http://localhost:8000>. Port 3000 may be occupied by another local
-static-file server; set `PORT` to override Hyzeroni's default. Enter a player
-name and a TechDisc Play token with throw access. When a TechDisc throw arrives,
+static-file server; set `PORT` to override Hyzeroni's default. Enter the first
+player's name and a TechDisc Play token with throw access. The TechDisc remains
+connected across players; after each player's three throws, enter the next
+player's name without reconnecting the disc. When a TechDisc throw arrives,
 the page displays its sensor telemetry while the server requests a TechDisc
 flight simulation. It measures
 the simulated landing point against a basket fixed 200 ft from the tee, then

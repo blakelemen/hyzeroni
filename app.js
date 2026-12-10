@@ -1,5 +1,6 @@
 const form = document.querySelector("#connection-form");
 const playerNameInput = document.querySelector("#player-name");
+const tokenField = document.querySelector("#token-field");
 const tokenInput = document.querySelector("#token");
 const connectButton = document.querySelector("#connect-button");
 const disconnectButton = document.querySelector("#disconnect-button");
@@ -34,6 +35,7 @@ const BEHEMOTH_IMAGE_BY_STAGE = {
 
 const socket = io();
 let activePlayerId = null;
+let completedPlayerId = null;
 let latestTelemetry = null;
 let gameStateRequest;
 let refreshQueued = false;
@@ -83,8 +85,10 @@ socket.on("session:telemetry", (telemetry) => {
 socket.on("session:error", ({ message }) => {
   if (message === "TechDisc session was not found.") {
     activePlayerId = null;
+    completedPlayerId = null;
     sessionStorage.removeItem("hyzeroniPlayerId");
     setSessionActive(false);
+    setSessionAvailable(false);
     retryScoringButton.hidden = true;
   } else if (latestTelemetry && activePlayerId) {
     pendingCount.textContent = "Scoring failed";
@@ -96,11 +100,15 @@ socket.on("session:error", ({ message }) => {
 });
 
 socket.on("session:throw-limit", () => {
+  completedPlayerId = activePlayerId;
   activePlayerId = null;
-  sessionStorage.removeItem("hyzeroniPlayerId");
   setSessionActive(false);
+  playerNameInput.value = "";
+  setSessionAvailable(true);
   retryScoringButton.hidden = true;
-  setStatus("All three throws have been recorded.");
+  setStatus(
+    "All three throws are recorded. Enter the next player's name to continue with the connected disc.",
+  );
 });
 
 socket.on("game:event", (event) => {
@@ -111,23 +119,42 @@ async function connect(event) {
   event.preventDefault();
   const displayName = playerNameInput.value.trim();
   const token = tokenInput.value.trim();
-  if (!displayName || !token) {
-    setStatus("Enter a player name and TechDisc token.", true);
+  const previousPlayerId = completedPlayerId;
+  if (!displayName || (!previousPlayerId && !token)) {
+    setStatus(
+      previousPlayerId
+        ? "Enter the next player's name."
+        : "Enter a player name and TechDisc token.",
+      true,
+    );
     return;
   }
 
   setFormBusy(true);
-  setStatus("Checking TechDisc connection…");
+  setStatus(
+    previousPlayerId
+      ? "Adding the next player…"
+      : "Checking TechDisc connection…",
+  );
   try {
-    const result = await requestJson("/api/sessions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ displayName, token }),
-    });
+    const result = await requestJson(
+      previousPlayerId
+        ? `/api/sessions/${encodeURIComponent(previousPlayerId)}/players`
+        : "/api/sessions",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          previousPlayerId ? { displayName } : { displayName, token },
+        ),
+      },
+    );
 
     activePlayerId = result.playerId;
+    completedPlayerId = null;
     sessionStorage.setItem("hyzeroniPlayerId", activePlayerId);
     tokenInput.value = "";
+    setSessionAvailable(false);
     setSessionActive(true);
     socket.emit("session:subscribe", activePlayerId);
     setStatus(
@@ -138,12 +165,13 @@ async function connect(event) {
     await refreshGameState();
   } catch (error) {
     setFormBusy(false);
+    if (completedPlayerId) setSessionAvailable(true);
     setStatus(errorMessage(error), true);
   }
 }
 
 async function disconnect() {
-  const playerId = activePlayerId;
+  const playerId = activePlayerId ?? completedPlayerId;
   if (!playerId) return;
 
   try {
@@ -151,11 +179,13 @@ async function disconnect() {
       method: "POST",
     });
     activePlayerId = null;
+    completedPlayerId = null;
     sessionStorage.removeItem("hyzeroniPlayerId");
     latestTelemetry = null;
     retryScoringButton.hidden = true;
     renderPendingThrow();
     setSessionActive(false);
+    setSessionAvailable(false);
     setStatus("Disconnected");
   } catch (error) {
     setStatus(errorMessage(error), true);
@@ -405,6 +435,16 @@ function setSessionActive(active) {
   disconnectButton.hidden = !active;
 }
 
+function setSessionAvailable(available) {
+  connectionIndicator.classList.toggle("connected", available);
+  tokenField.hidden = available;
+  tokenInput.required = !available;
+  tokenInput.disabled = available;
+  connectButton.textContent = available ? "Add player" : "Connect";
+  playerNameInput.placeholder = available ? "Next player's name" : "Your name";
+  disconnectButton.hidden = !available;
+}
+
 function setFormBusy(busy) {
   playerNameInput.disabled = busy;
   tokenInput.disabled = busy;
@@ -442,6 +482,7 @@ const savedPlayerId = sessionStorage.getItem("hyzeroniPlayerId");
 if (savedPlayerId) {
   activePlayerId = savedPlayerId;
   setSessionActive(true);
+  setSessionAvailable(false);
   setStatus("Reconnecting to your TechDisc session…");
   socket.emit("session:subscribe", activePlayerId);
 }

@@ -62,6 +62,23 @@ export class TechDiscSessionService {
     return playerId;
   }
 
+  addPlayer(previousPlayerId: PlayerId, displayName: string): PlayerId | null {
+    const session = this.sessions.get(previousPlayerId);
+    const previousPlayer = this.options.competition.getPlayer(previousPlayerId);
+    if (!session || !previousPlayer) return null;
+
+    const throwsTaken = previousPlayer.throwSlots.filter(
+      (throwRecord) => throwRecord !== null,
+    ).length;
+    if (throwsTaken < 3) return null;
+
+    const playerId = globalThis.crypto.randomUUID() as PlayerId;
+    this.options.competition.registerPlayer(playerId, displayName);
+    this.sessions.delete(previousPlayerId);
+    this.sessions.set(playerId, session);
+    return playerId;
+  }
+
   startPolling(playerId: PlayerId): boolean {
     const session = this.sessions.get(playerId);
     if (!session) return false;
@@ -183,7 +200,6 @@ export class TechDiscSessionService {
     const player = this.options.competition.getPlayer(playerId);
     if (player?.throwSlots.every((slot) => slot !== null)) {
       session.controller?.abort();
-      this.sessions.delete(playerId);
       this.options.onThrowLimit(playerId);
       return false;
     }

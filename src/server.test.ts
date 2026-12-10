@@ -17,22 +17,11 @@ import type { TechDiscClient } from "./application/techdisc-session-service.ts";
 import { createHyzeroniServer } from "./server.ts";
 
 class FixtureTechDiscClient implements TechDiscClient {
-  private nextThrow: HyzeroniThrow | null = {
-    id: "00000000-0000-4000-8000-000000000001" as ThrowId,
-    throwTime: 1_700_000_000_000,
-    thrownAt: new Date(1_700_000_000_000),
-    speedMph: 54,
-    spinRpm: 1200,
-    launchAngle: 8,
-    releaseState: {
-      releaseHyzerAngle: -4,
-      releaseNoseAngle: 1.5,
-      gamma: 0.1,
-      wx: 2,
-      wy: 1,
-    },
-    flightNumbers: { speed: 9, glide: 5, turn: -1, weight: 175 },
-  };
+  private readonly throws: HyzeroniThrow[];
+
+  constructor(throws = [makeFixtureThrow(1)]) {
+    this.throws = [...throws];
+  }
 
   async fetchServerTime(): Promise<number> {
     return 1_699_999_999_000;
@@ -42,11 +31,8 @@ class FixtureTechDiscClient implements TechDiscClient {
     _afterTime: number,
     signal?: AbortSignal,
   ): Promise<HyzeroniThrow | null> {
-    if (this.nextThrow) {
-      const throwRecord = this.nextThrow;
-      this.nextThrow = null;
-      return throwRecord;
-    }
+    const throwRecord = this.throws.shift();
+    if (throwRecord) return throwRecord;
 
     return new Promise((resolve) => {
       if (signal?.aborted) {
@@ -66,6 +52,26 @@ class FixtureTechDiscClient implements TechDiscClient {
       ],
     };
   }
+}
+
+function makeFixtureThrow(number: number): HyzeroniThrow {
+  const throwTime = 1_700_000_000_000 + number * 1000;
+  return {
+    id: `00000000-0000-4000-8000-${String(number).padStart(12, "0")}` as ThrowId,
+    throwTime,
+    thrownAt: new Date(throwTime),
+    speedMph: 54,
+    spinRpm: 1200,
+    launchAngle: 8,
+    releaseState: {
+      releaseHyzerAngle: -4,
+      releaseNoseAngle: 1.5,
+      gamma: 0.1,
+      wx: 2,
+      wy: 1,
+    },
+    flightNumbers: { speed: 9, glide: 5, turn: -1, weight: 175 },
+  };
 }
 
 test("connects telemetry to a scored throw and streams game results", async () => {
@@ -176,6 +182,116 @@ test("connects telemetry to a scored throw and streams game results", async () =
     await new Promise<void>((resolve) => server.io.close(() => resolve()));
   }
 });
+
+test("adds a new player after three throws without creating another TechDisc client", async () => {
+  const client = new FixtureTechDiscClient([
+    makeFixtureThrow(1),
+    makeFixtureThrow(2),
+    makeFixtureThrow(3),
+    makeFixtureThrow(4),
+  ]);
+  let clientCreations = 0;
+  const server = createHyzeroniServer({
+    createTechDiscClient: () => {
+      clientCreations += 1;
+      return client;
+    },
+  });
+  await new Promise<void>((resolve) => server.httpServer.listen(0, resolve));
+  const address = server.httpServer.address() as AddressInfo;
+  const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
+    `http://127.0.0.1:${address.port}`,
+    { transports: ["websocket"], reconnection: false },
+  );
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      socket.once("connect", resolve);
+      socket.once("connect_error", reject);
+    });
+    const sessionResponse = await fetch(
+      `http://127.0.0.1:${address.port}/api/sessions`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: "Chris", token: "fixture-token" }),
+      },
+    );
+    const { playerId: firstPlayerId } = (await sessionResponse.json()) as {
+      playerId: PlayerId;
+    };
+
+    const threeThrows = waitForScoredThrows(socket, 3);
+    const throwLimit = waitForThrowLimit(socket);
+    socket.emit("session:subscribe", firstPlayerId);
+    await Promise.all([threeThrows, throwLimit]);
+
+    const nextPlayerResponse = await fetch(
+      `http://127.0.0.1:${address.port}/api/sessions/${firstPlayerId}/players`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: "Sam" }),
+      },
+    );
+    assert.equal(nextPlayerResponse.status, 201);
+    const { playerId: nextPlayerId } = (await nextPlayerResponse.json()) as {
+      playerId: PlayerId;
+    };
+    const fourthThrow = waitForScoredThrow(socket);
+    socket.emit("session:subscribe", nextPlayerId);
+    const event = await fourthThrow;
+
+    assert.equal(event.playerId, nextPlayerId);
+    assert.equal(clientCreations, 1);
+    assert.equal(server.competition.getPlayers().length, 2);
+    assert.equal(server.competition.getPlayer(firstPlayerId)?.displayName, "Chris");
+    assert.equal(server.competition.getPlayer(nextPlayerId)?.displayName, "Sam");
+    assert.equal(server.competition.getPlayer(nextPlayerId)?.throwSlots.filter(Boolean).length, 1);
+  } finally {
+    socket.disconnect();
+    await new Promise<void>((resolve) => server.io.close(() => resolve()));
+  }
+});
+
+function waitForScoredThrows(
+  socket: Socket<ServerToClientEvents, ClientToServerEvents>,
+  count: number,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let scoredThrows = 0;
+    const timeout = setTimeout(() => {
+      socket.off("game:event", onGameEvent);
+      reject(new Error(`Timed out waiting for ${count} scored throws.`));
+    }, 3000);
+    const onGameEvent = (event: GameEvent) => {
+      if (event.type !== "THROW_RECEIVED") return;
+      scoredThrows += 1;
+      if (scoredThrows !== count) return;
+      clearTimeout(timeout);
+      socket.off("game:event", onGameEvent);
+      resolve();
+    };
+    socket.on("game:event", onGameEvent);
+  });
+}
+
+function waitForThrowLimit(
+  socket: Socket<ServerToClientEvents, ClientToServerEvents>,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      socket.off("session:throw-limit", onThrowLimit);
+      reject(new Error("Timed out waiting for the three-throw limit."));
+    }, 3000);
+    const onThrowLimit = () => {
+      clearTimeout(timeout);
+      socket.off("session:throw-limit", onThrowLimit);
+      resolve();
+    };
+    socket.on("session:throw-limit", onThrowLimit);
+  });
+}
 
 function waitForScoredThrow(
   socket: Socket<ServerToClientEvents, ClientToServerEvents>,

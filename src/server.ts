@@ -172,6 +172,32 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
     response.status(204).end();
   });
 
+  app.post("/api/sessions/:playerId/players", (request, response) => {
+    const previousPlayerId = asPlayerId(request.params.playerId);
+    const body = asRecord(request.body);
+    if (
+      !previousPlayerId ||
+      !body ||
+      typeof body.displayName !== "string" ||
+      !body.displayName.trim()
+    ) {
+      response.status(400).json({ error: "A player name is required." });
+      return;
+    }
+
+    const playerId = sessionService.addPlayer(
+      previousPlayerId,
+      body.displayName,
+    );
+    if (!playerId) {
+      response.status(409).json({
+        error: "The previous player must finish all three throws first.",
+      });
+      return;
+    }
+    response.status(201).json({ playerId });
+  });
+
   io.on("connection", (socket) => {
     socket.on("session:subscribe", async (rawPlayerId) => {
       const playerId = asPlayerId(rawPlayerId);
