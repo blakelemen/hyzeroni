@@ -338,15 +338,33 @@ footer a:hover {
 }
 
 .game-overview {
-  margin: 32px 0 38px;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 16px;
+  width: calc(100vw - 40px);
+  min-height: 100svh;
+  margin: 32px 0 38px calc(50% - 50vw + 20px);
+}
+
+.scoreboard-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .stage-card,
 .leaderboard {
   padding: 22px;
+  min-width: 0;
+  min-height: 0;
 }
 
 .stage-card {
+  display: flex;
+  flex-direction: column;
   text-align: center;
 }
 
@@ -358,11 +376,14 @@ footer a:hover {
 
 .behemoth-image {
   display: block;
-  width: min(100%, 72vh, 920px);
-  aspect-ratio: 1;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  height: auto;
   margin: 20px auto 0;
   border-radius: 10px;
-  background: #fff;
+  background: rgb(25 35 27 / 84%);
   object-fit: contain;
 }
 
@@ -394,7 +415,11 @@ footer a:hover {
 }
 
 .leaderboard {
-  margin-top: 16px;
+  flex: 0 0 auto;
+}
+
+.scoreboard-column > .telemetry {
+  margin-top: 0;
 }
 
 .leaderboard-list {
@@ -450,6 +475,32 @@ footer a:hover {
 @media (max-width: 760px) {
   .intro {
     white-space: normal;
+  }
+
+  .game-overview {
+    grid-template-columns: 1fr;
+    width: 100%;
+    min-height: 0;
+    margin: 32px 0 38px;
+  }
+
+  .scoreboard-column {
+    overflow: visible;
+  }
+
+  .stage-card {
+    min-height: 100svh;
+  }
+
+  .leaderboard {
+    min-height: 50svh;
+  }
+
+  .behemoth-image {
+    flex: none;
+    width: min(100%, 72vh);
+    height: auto;
+    max-height: calc(100svh - 260px);
   }
 }
 

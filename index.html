@@ -56,7 +56,7 @@
         <button id="retry-scoring-button" class="button-secondary" type="button" hidden>Retry scoring</button>
       </section>
 
-      <section class="game-overview" aria-label="Competition status">
+      <section id="game-overview" class="game-overview" aria-label="Competition status">
         <article class="stage-card panel">
           <p class="eyebrow">BEHEMOTH</p>
           <h2 id="behemoth-stage">Sleeping</h2>
@@ -74,17 +74,33 @@
           </div>
           <p id="game-message" class="game-message" aria-live="polite">Waiting for the first throw.</p>
         </article>
-        <section class="leaderboard panel" aria-labelledby="leaderboard-title">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">SCOREBOARD</p>
-              <h2 id="leaderboard-title">Leaderboard</h2>
+        <div class="scoreboard-column">
+          <section class="leaderboard panel" aria-labelledby="leaderboard-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">SCOREBOARD</p>
+                <h2 id="leaderboard-title">Leaderboard</h2>
+              </div>
             </div>
-          </div>
-          <ol id="leaderboard-list" class="leaderboard-list">
-            <li class="leaderboard-empty">No throws recorded yet.</li>
-          </ol>
-        </section>
+            <ol id="leaderboard-list" class="leaderboard-list">
+              <li class="leaderboard-empty">No throws recorded yet.</li>
+            </ol>
+          </section>
+          <section class="recorded-results telemetry" aria-labelledby="results-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">GAME RESULTS</p>
+                <h2 id="results-title">Recorded throws</h2>
+              </div>
+              <p id="throw-count" class="count">0 throws</p>
+            </div>
+            <div id="empty-state" class="empty-state panel">
+              <span class="empty-mark" aria-hidden="true">↗</span>
+              <p>Connect your TechDisc to receive telemetry. Throws are simulated to the fixed 150 ft basket and scored automatically.</p>
+            </div>
+            <ol id="throw-list" class="throw-list" aria-live="polite"></ol>
+          </section>
+        </div>
       </section>
 
       <section id="pending-section" class="telemetry" aria-labelledby="telemetry-title" hidden>
@@ -103,21 +119,6 @@
           <div id="pending-metrics" class="metrics"></div>
           <p class="help">The landing point is simulated from the measured release and disc flight numbers.</p>
         </article>
-      </section>
-
-      <section class="telemetry" aria-labelledby="results-title">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">GAME RESULTS</p>
-            <h2 id="results-title">Recorded throws</h2>
-          </div>
-          <p id="throw-count" class="count">0 throws</p>
-        </div>
-        <div id="empty-state" class="empty-state panel">
-          <span class="empty-mark" aria-hidden="true">↗</span>
-          <p>Connect your TechDisc to receive telemetry. Throws are simulated to the fixed 150 ft basket and scored automatically.</p>
-        </div>
-        <ol id="throw-list" class="throw-list" aria-live="polite"></ol>
       </section>
 
       <footer>
