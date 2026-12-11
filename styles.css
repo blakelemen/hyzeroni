@@ -134,6 +134,10 @@ form {
   margin-top: 24px;
 }
 
+.form-field + .form-field {
+  margin-top: 16px;
+}
+
 label {
   display: block;
   margin-bottom: 8px;
@@ -143,6 +147,11 @@ label {
 }
 
 .token-row {
+  display: flex;
+  gap: 9px;
+}
+
+.player-row {
   display: flex;
   gap: 9px;
 }
@@ -524,6 +533,10 @@ footer a:hover {
 
   .token-row {
     flex-wrap: wrap;
+  }
+
+  .player-row input {
+    flex-basis: 0;
   }
 
   input {

@@ -442,12 +442,12 @@ function setSessionActive(active) {
 
 function setSessionAvailable(available) {
   connectionIndicator.classList.toggle("connected", available);
-  tokenField.hidden = available;
+  tokenField.hidden = available || Boolean(activePlayerId);
   tokenInput.required = !available;
   tokenInput.disabled = available;
   connectButton.textContent = available ? "Submit" : "Connect";
   playerNameInput.placeholder = available ? "Next player's name" : "Your name";
-  disconnectButton.hidden = !available;
+  disconnectButton.hidden = !available && !activePlayerId;
 }
 
 function setFormBusy(busy) {

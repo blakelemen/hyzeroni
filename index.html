@@ -39,15 +39,16 @@
         <form id="connection-form">
           <div class="form-field">
             <label for="player-name">Player name</label>
-            <input id="player-name" name="displayName" autocomplete="name" maxlength="60" placeholder="Your name" required>
+            <div class="player-row">
+              <input id="player-name" name="displayName" autocomplete="name" maxlength="60" placeholder="Your name" required>
+              <button id="connect-button" type="submit">Connect</button>
+              <button id="disconnect-button" class="button-secondary" type="button" hidden>Disconnect</button>
+            </div>
           </div>
-          <br>
           <div id="token-field" class="form-field">
             <label for="token">TechDisc Play token</label>
             <div class="token-row">
               <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Play token" required>
-              <button id="connect-button" type="submit">Connect</button>
-              <button id="disconnect-button" class="button-secondary" type="button" hidden>Disconnect</button>
             </div>
             <p class="help">The token is sent to the server for this session only and is not saved.</p>
           </div>
