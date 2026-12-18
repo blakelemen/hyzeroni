@@ -348,7 +348,7 @@ footer a:hover {
 
 .game-overview {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   width: calc(100vw - 40px);
   min-height: 100svh;
@@ -395,6 +395,15 @@ footer a:hover {
   margin: 0;
 }
 
+.behemoth-preview-label {
+  border: 1px solid #53634f;
+  border-radius: 4px;
+  padding: 5px 7px;
+  color: var(--muted);
+  font: 10px "DM Mono", monospace;
+  letter-spacing: 0.08em;
+}
+
 .stage-demo-controls {
   display: flex;
   flex: 0 0 auto;
@@ -414,7 +423,7 @@ footer a:hover {
   font: 500 18px "DM Mono", monospace;
 }
 
-.stage-demo-button:hover {
+.stage-demo-button:hover:not(:disabled) {
   border-color: var(--green);
   background: #263328;
 }
@@ -424,114 +433,22 @@ footer a:hover {
   opacity: 0.4;
 }
 
-.course-scene {
-  position: relative;
-  flex: 1 1 420px;
-  min-height: 420px;
+.behemoth-artwork {
+  display: flex;
+  flex: 0 0 70svh;
+  min-height: 0;
   margin: 18px 0 0;
   overflow: hidden;
   border: 1px solid #3b493d;
   border-radius: 8px;
   background: #10211f;
-  cursor: grab;
-  touch-action: none;
 }
 
-.course-scene:active {
-  cursor: grabbing;
-}
-
-#course-canvas {
+.behemoth-artwork img {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.scene-unavailable #course-canvas {
-  display: none;
-}
-
-.scene-hud {
-  position: absolute;
-  z-index: 1;
-  top: 14px;
-  right: 14px;
-  left: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-.scene-stage-label,
-.scene-key {
-  border: 1px solid rgb(224 242 214 / 20%);
-  background: rgb(10 23 22 / 78%);
-  color: #d7e5d3;
-  font: 10px "DM Mono", monospace;
-  letter-spacing: 0.08em;
-}
-
-.scene-stage-label {
-  border-radius: 4px;
-  padding: 8px 10px;
-}
-
-.scene-button {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border: 1px solid rgb(224 242 214 / 24%);
-  border-radius: 4px;
-  background: rgb(10 23 22 / 82%);
-  color: #edf2e8;
-  font-size: 21px;
-  pointer-events: auto;
-}
-
-.scene-button:hover {
-  background: #263a32;
-}
-
-.scene-key {
-  position: absolute;
-  z-index: 1;
-  right: 14px;
-  bottom: 14px;
-  display: flex;
-  gap: 12px;
-  border-radius: 4px;
-  padding: 8px 10px;
-}
-
-.scene-key span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.scene-key i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #d7e5d3;
-}
-
-.scene-key .key-basket {
-  background: #f0bf50;
-}
-
-.scene-key .key-circle-2 {
-  background: #70b7a0;
-}
-
-.scene-key .key-circle-1 {
-  background: #c2e481;
-}
-
-.scene-key .key-parked {
-  background: #f0bf50;
+  object-fit: contain;
 }
 
 .behemoth-stats {
@@ -642,11 +559,6 @@ footer a:hover {
   .leaderboard {
     min-height: 50svh;
   }
-
-  .course-scene {
-    flex: none;
-    min-height: min(62svh, 520px);
-  }
 }
 
 @media (max-width: 560px) {
@@ -685,10 +597,6 @@ footer a:hover {
 
   .metrics {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .course-scene {
-    min-height: 52svh;
   }
 
   .stage-card,

@@ -91,16 +91,9 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
   app.get("/app.js", (_request, response) => {
     response.sendFile(resolve(staticRoot, "app.js"));
   });
-  app.get("/scene.js", (_request, response) => {
-    response.sendFile(resolve(staticRoot, "scene.js"));
-  });
   app.get("/styles.css", (_request, response) => {
     response.sendFile(resolve(staticRoot, "styles.css"));
   });
-  app.use(
-    "/vendor/three",
-    express.static(resolve(staticRoot, "node_modules/three/build")),
-  );
   app.use("/images", express.static(resolve(staticRoot, "images")));
 
   app.get("/api/game", (_request, response) => {

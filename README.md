@@ -37,9 +37,6 @@ the page displays its sensor telemetry while the server requests a TechDisc
 flight simulation. It measures
 the simulated landing point against a basket fixed 150 ft from the tee, then
 automatically scores the throw and updates the Behemoth and leaderboard.
-The interactive Three.js course reflects the current Behemoth artwork and shows
-the basket's scoring circles and recorded landing zones. Drag to orbit, scroll
-to zoom, or use the reset control to return to the tee-side view.
 The Behemoth artwork follows its hunger stage, changing as scored throws move
 the hunger score across the Sleeping, Dormant, Hungry, Awakened, Massive, and
 Legendary thresholds.

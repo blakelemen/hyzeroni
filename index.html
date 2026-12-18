@@ -62,25 +62,15 @@
           <p class="eyebrow">BEHEMOTH</p>
           <div class="stage-title-row">
             <h2 id="behemoth-stage">Sleeping</h2>
-            <div class="stage-demo-controls" role="group" aria-label="Demo stage controls">
-              <button id="stage-decrease-button" class="stage-demo-button" type="button" title="Decrease stage" aria-label="Decrease Behemoth stage">−</button>
-              <button id="stage-increase-button" class="stage-demo-button" type="button" title="Increase stage" aria-label="Increase Behemoth stage">+</button>
-              <button id="stage-reset-button" class="stage-demo-button" type="button" title="Reset to live stage" aria-label="Reset Behemoth stage">↺</button>
+            <span id="behemoth-preview-label" class="behemoth-preview-label" hidden>PREVIEW</span>
+            <div class="stage-demo-controls" role="group" aria-label="Behemoth size preview controls">
+              <button id="behemoth-decrease-button" class="stage-demo-button" type="button" title="Show smaller Behemoth" aria-label="Show smaller Behemoth">−</button>
+              <button id="behemoth-increase-button" class="stage-demo-button" type="button" title="Show larger Behemoth" aria-label="Show larger Behemoth">+</button>
+              <button id="behemoth-reset-button" class="stage-demo-button" type="button" title="Reset to live Behemoth size" aria-label="Reset to live Behemoth size">↺</button>
             </div>
           </div>
-          <div id="course-scene" class="course-scene" role="region" aria-label="Interactive 3D swamp course. Drag to orbit and scroll to zoom.">
-            <canvas id="course-canvas" aria-hidden="true"></canvas>
-            <div class="scene-hud">
-              <span id="scene-stage-label" class="scene-stage-label">SWAMP SECTOR · SLEEPING</span>
-              <button id="scene-reset-button" class="scene-button" type="button" title="Reset camera" aria-label="Reset camera">↺</button>
-            </div>
-            <div class="scene-key" aria-hidden="true">
-              <span><i class="key-tee"></i>TEE</span>
-              <span><i class="key-basket"></i>BASKET</span>
-              <span><i class="key-circle-2"></i>CIRCLE 2</span>
-              <span><i class="key-circle-1"></i>CIRCLE 1</span>
-              <span><i class="key-parked"></i>PARKED</span>
-            </div>
+          <div class="behemoth-artwork">
+            <img id="behemoth-image" src="/images/behemoth/sleeping.png" alt="Sleeping Behemoth">
           </div>
           <div class="behemoth-stats">
             <span>Basket <strong id="basket-distance-from-tee">150 ft</strong></span>

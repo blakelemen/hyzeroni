@@ -153,19 +153,18 @@ test("connects telemetry to a scored throw and streams game results", async () =
     );
     assert.equal(state.recordedThrows[0]?.playerName, "Chris");
 
-    for (const assetPath of [
+    for (const removedAssetPath of [
       "/scene.js",
       "/vendor/three/three.module.js",
       "/vendor/three/three.core.js",
     ]) {
-      const assetResponse = await fetch(
-        `http://127.0.0.1:${address.port}${assetPath}`,
+      const removedAssetResponse = await fetch(
+        `http://127.0.0.1:${address.port}${removedAssetPath}`,
       );
-      assert.equal(assetResponse.status, 200, `${assetPath} is served`);
-      assert.match(
-        assetResponse.headers.get("content-type") ?? "",
-        /javascript/,
-        `${assetPath} has a JavaScript content type`,
+      assert.equal(
+        removedAssetResponse.status,
+        404,
+        `${removedAssetPath} is removed`,
       );
     }
 
