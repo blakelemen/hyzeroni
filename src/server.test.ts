@@ -153,6 +153,22 @@ test("connects telemetry to a scored throw and streams game results", async () =
     );
     assert.equal(state.recordedThrows[0]?.playerName, "Chris");
 
+    for (const assetPath of [
+      "/scene.js",
+      "/vendor/three/three.module.js",
+      "/vendor/three/three.core.js",
+    ]) {
+      const assetResponse = await fetch(
+        `http://127.0.0.1:${address.port}${assetPath}`,
+      );
+      assert.equal(assetResponse.status, 200, `${assetPath} is served`);
+      assert.match(
+        assetResponse.headers.get("content-type") ?? "",
+        /javascript/,
+        `${assetPath} has a JavaScript content type`,
+      );
+    }
+
     for (const stage of [
       "sleeping",
       "dormant",

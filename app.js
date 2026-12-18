@@ -1,3 +1,5 @@
+import { createCourseScene } from "./scene.js";
+
 const form = document.querySelector("#connection-form");
 const playerNameInput = document.querySelector("#player-name");
 const tokenField = document.querySelector("#token-field");
@@ -19,10 +21,11 @@ const emptyState = document.querySelector("#empty-state");
 const gameMessage = document.querySelector("#game-message");
 const leaderboardList = document.querySelector("#leaderboard-list");
 const behemothStage = document.querySelector("#behemoth-stage");
-const behemothImage = document.querySelector("#behemoth-image");
+const sceneStageLabel = document.querySelector("#scene-stage-label");
 const hungerScore = document.querySelector("#hunger-score");
 const pizzasFed = document.querySelector("#pizzas-fed");
 const deliveryCount = document.querySelector("#delivery-count");
+const courseScene = createCourseScene(document.querySelector("#course-scene"));
 
 const BEHEMOTH_IMAGE_BY_STAGE = {
   Sleeping: "sleeping",
@@ -32,6 +35,7 @@ const BEHEMOTH_IMAGE_BY_STAGE = {
   Massive: "massive",
   Legendary: "legendary",
 };
+const BEHEMOTH_STAGES = Object.keys(BEHEMOTH_IMAGE_BY_STAGE);
 
 const socket = io();
 let activePlayerId = null;
@@ -39,10 +43,15 @@ let completedPlayerId = null;
 let latestTelemetry = null;
 let gameStateRequest;
 let refreshQueued = false;
+let liveBehemothStage = "Sleeping";
+let demoStageIndex = null;
 
 form.addEventListener("submit", connect);
 disconnectButton.addEventListener("click", () => void disconnect());
 retryScoringButton.addEventListener("click", retryScoring);
+document.querySelector("#stage-decrease-button").addEventListener("click", () => changeDemoStage(-1));
+document.querySelector("#stage-increase-button").addEventListener("click", () => changeDemoStage(1));
+document.querySelector("#stage-reset-button").addEventListener("click", resetDemoStage);
 
 socket.on("connect", () => {
   if (activePlayerId) {
@@ -297,14 +306,38 @@ function renderGameState(state) {
 }
 
 function renderBehemothStage(stage) {
+  liveBehemothStage = stage;
+  renderDisplayedBehemothStage(
+    demoStageIndex === null ? stage : BEHEMOTH_STAGES[demoStageIndex],
+    demoStageIndex !== null,
+  );
+}
+
+function renderDisplayedBehemothStage(stage, isDemo) {
   const imageName = BEHEMOTH_IMAGE_BY_STAGE[stage];
   if (!imageName) {
     throw new Error(`Unknown Behemoth stage: ${stage}`);
   }
 
   behemothStage.textContent = stage;
-  behemothImage.src = `/images/behemoth/${imageName}.png`;
-  behemothImage.alt = `The Behemoth is ${stage.toLowerCase()}.`;
+  sceneStageLabel.textContent = `${isDemo ? "DEMO" : "SWAMP SECTOR"} · ${stage.toUpperCase()}`;
+  courseScene.setStage(imageName);
+  document.querySelector("#stage-decrease-button").disabled =
+    (demoStageIndex ?? BEHEMOTH_STAGES.indexOf(liveBehemothStage)) === 0;
+  document.querySelector("#stage-increase-button").disabled =
+    (demoStageIndex ?? BEHEMOTH_STAGES.indexOf(liveBehemothStage)) === BEHEMOTH_STAGES.length - 1;
+  document.querySelector("#stage-reset-button").disabled = demoStageIndex === null;
+}
+
+function changeDemoStage(direction) {
+  const currentIndex = demoStageIndex ?? BEHEMOTH_STAGES.indexOf(liveBehemothStage);
+  demoStageIndex = Math.max(0, Math.min(BEHEMOTH_STAGES.length - 1, currentIndex + direction));
+  renderDisplayedBehemothStage(BEHEMOTH_STAGES[demoStageIndex], true);
+}
+
+function resetDemoStage() {
+  demoStageIndex = null;
+  renderDisplayedBehemothStage(liveBehemothStage, false);
 }
 
 function renderLeaderboard(entries) {
@@ -336,6 +369,7 @@ function renderLeaderboard(entries) {
 }
 
 function renderThrows(entries) {
+  courseScene.setThrows(entries);
   throwList.replaceChildren();
   throwCount.textContent = `${entries.length} ${entries.length === 1 ? "throw" : "throws"}`;
   emptyState.hidden = entries.length > 0;
