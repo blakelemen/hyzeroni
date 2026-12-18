@@ -369,7 +369,6 @@ function renderLeaderboard(entries) {
 }
 
 function renderThrows(entries) {
-  courseScene.setThrows(entries);
   throwList.replaceChildren();
   throwCount.textContent = `${entries.length} ${entries.length === 1 ? "throw" : "throws"}`;
   emptyState.hidden = entries.length > 0;

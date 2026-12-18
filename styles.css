@@ -522,8 +522,16 @@ footer a:hover {
   background: #f0bf50;
 }
 
-.scene-key .key-throw {
-  background: #c1fb69;
+.scene-key .key-circle-2 {
+  background: #70b7a0;
+}
+
+.scene-key .key-circle-1 {
+  background: #c2e481;
+}
+
+.scene-key .key-parked {
+  background: #f0bf50;
 }
 
 .behemoth-stats {

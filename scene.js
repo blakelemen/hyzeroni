@@ -24,7 +24,6 @@ export function createCourseScene(container) {
       setStage(imageName) {
         container.style.backgroundImage = `url("/images/behemoth/${STAGE_IMAGES[imageName]}.png")`;
       },
-      setThrows() {},
     };
   }
 
@@ -55,30 +54,6 @@ export function createCourseScene(container) {
   moonlight.shadow.mapSize.set(1024, 1024);
   scene.add(moonlight);
 
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(26, 30),
-    new THREE.MeshStandardMaterial({
-      color: "#174b48",
-      roughness: 0.3,
-      metalness: 0.22,
-      transparent: true,
-      opacity: 0.84,
-    }),
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(0, -0.38, -1.5);
-  water.receiveShadow = true;
-  scene.add(water);
-
-  const bank = new THREE.Mesh(
-    new THREE.BoxGeometry(28, 1.2, 1.6),
-    new THREE.MeshStandardMaterial({ color: "#355d3d", roughness: 0.92 }),
-  );
-  bank.position.set(0, -0.22, -9.4);
-  bank.castShadow = true;
-  bank.receiveShadow = true;
-  scene.add(bank);
-
   const tee = new THREE.Mesh(
     new THREE.BoxGeometry(2.6, 0.22, 1.8),
     new THREE.MeshStandardMaterial({ color: "#a4bd79", roughness: 0.82 }),
@@ -87,17 +62,11 @@ export function createCourseScene(container) {
   tee.castShadow = true;
   tee.receiveShadow = true;
   scene.add(tee);
-  addLabelMarker(scene, 0, 0.08, 8, 0xefffc6);
 
   const basket = createBasket();
   basket.position.set(0, 0, BASKET_Z);
   scene.add(basket);
   addBasketRings(scene);
-  const ripples = [];
-  addWaterDetails(scene, ripples);
-
-  const landingGroup = new THREE.Group();
-  scene.add(landingGroup);
 
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
@@ -170,84 +139,136 @@ export function createCourseScene(container) {
     });
   }
 
-  function setThrows(entries) {
-    clearGroup(landingGroup);
-    entries.forEach((entry, index) => {
-      const record = entry.throwRecord;
-      const distance = record.competitiveScore.distanceToPin;
-      const radius = Math.min(distance * FEET_TO_WORLD, 10.5);
-      const angle = index * 2.399963229728653;
-      const color = zoneColor(record.communityImpact.landingZone);
-      const marker = new THREE.Group();
-      marker.position.set(
-        Math.cos(angle) * radius,
-        -0.08,
-        BASKET_Z + Math.sin(angle) * radius,
-      );
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.25, 0.38, 28),
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide }),
-      );
-      ring.rotation.x = -Math.PI / 2;
-      marker.add(ring);
-      const disc = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.2, 0.07, 20),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.12 }),
-      );
-      disc.position.y = 0.03;
-      disc.castShadow = true;
-      marker.add(disc);
-      landingGroup.add(marker);
-    });
-  }
-
   setStage("sleeping");
-  renderer.setAnimationLoop((time) => {
-    ripples.forEach(({ mesh, phase }) => {
-      const pulse = 1 + Math.sin(time * 0.0014 + phase) * 0.06;
-      mesh.scale.setScalar(pulse);
-    });
-    renderer.render(scene, camera);
-  });
+  renderer.setAnimationLoop(() => renderer.render(scene, camera));
 
-  return { setStage, setThrows };
+  return { setStage };
 }
 
 function createBasket() {
   const group = new THREE.Group();
-  const steel = new THREE.MeshStandardMaterial({ color: "#ced9c2", metalness: 0.68, roughness: 0.3 });
-  const gold = new THREE.MeshStandardMaterial({ color: "#edbd50", metalness: 0.55, roughness: 0.34 });
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 2.5, 10), steel);
+  const steel = new THREE.MeshStandardMaterial({ color: "#c7d0cd", metalness: 0.72, roughness: 0.27 });
+  const yellow = new THREE.MeshStandardMaterial({ color: "#f2c51d", metalness: 0.24, roughness: 0.42 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 2.55, 12), steel);
   pole.position.y = 1.25;
   pole.castShadow = true;
   group.add(pole);
 
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.4, 0.12, 24), gold);
-  top.position.y = 2.42;
-  top.castShadow = true;
-  group.add(top);
-  const lowerTray = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.52, 0.1, 24), steel);
-  lowerTray.position.y = 0.92;
-  lowerTray.castShadow = true;
-  group.add(lowerTray);
+  const topBand = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.46, 0.46, 0.16, 40, 1, true),
+    yellow,
+  );
+  topBand.position.y = 2.42;
+  topBand.castShadow = true;
+  group.add(topBand);
 
-  const upperHoop = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.035, 8, 28), steel);
-  upperHoop.rotation.x = Math.PI / 2;
-  upperHoop.position.y = 1.62;
-  group.add(upperHoop);
-  const lowerHoop = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 8, 28), steel);
-  lowerHoop.rotation.x = Math.PI / 2;
-  lowerHoop.position.y = 0.98;
-  group.add(lowerHoop);
-  for (let index = 0; index < 12; index += 1) {
-    const angle = (index / 12) * Math.PI * 2;
-    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.64, 5), steel);
-    chain.position.set(Math.cos(angle) * 0.46, 1.3, Math.sin(angle) * 0.46);
-    chain.rotation.z = Math.cos(angle) * 0.12;
-    chain.rotation.x = Math.sin(angle) * 0.12;
-    group.add(chain);
+  const catcherTopY = 1.25;
+  const catcherBottomY = 0.86;
+  const catcherTopRadius = 0.55;
+  const catcherBottomRadius = 0.5;
+  addBasketHoop(group, catcherTopRadius, catcherTopY, 0.022, steel);
+  addBasketHoop(group, 0.53, 1.04, 0.014, steel);
+  addBasketHoop(group, catcherBottomRadius, catcherBottomY, 0.018, steel);
+
+  // Open wire sides and radial floor spokes form the lower catching basket.
+  const wallWires = 20;
+  for (let index = 0; index < wallWires; index += 1) {
+    const angle = (index / wallWires) * Math.PI * 2;
+    const bottom = new THREE.Vector3(
+      Math.cos(angle) * catcherBottomRadius,
+      catcherBottomY,
+      Math.sin(angle) * catcherBottomRadius,
+    );
+    const top = new THREE.Vector3(
+      Math.cos(angle) * catcherTopRadius,
+      catcherTopY,
+      Math.sin(angle) * catcherTopRadius,
+    );
+    addBasketRod(group, bottom, top, steel, 0.009);
   }
+  const floorSpokes = 24;
+  for (let index = 0; index < floorSpokes; index += 1) {
+    const angle = (index / floorSpokes) * Math.PI * 2;
+    const inner = new THREE.Vector3(
+      Math.cos(angle) * 0.045,
+      catcherBottomY,
+      Math.sin(angle) * 0.045,
+    );
+    const outer = new THREE.Vector3(
+      Math.cos(angle) * catcherBottomRadius,
+      catcherBottomY,
+      Math.sin(angle) * catcherBottomRadius,
+    );
+    addBasketRod(group, inner, outer, steel, 0.008);
+  }
+
+  // Each chain starts at the underside of the band and funnels toward the post.
+  const chainCount = 20;
+  const linksPerChain = 18;
+  const linkGeometry = new THREE.TorusGeometry(0.022, 0.0055, 5, 8);
+  const chains = new THREE.InstancedMesh(linkGeometry, steel, chainCount * linksPerChain);
+  const link = new THREE.Object3D();
+  const linkNormal = new THREE.Vector3(0, 0, 1);
+  const chainPoint = (angle, progress) => {
+    const radius = THREE.MathUtils.lerp(0.445, 0.12, progress) +
+      Math.sin(progress * Math.PI) * 0.045;
+    return new THREE.Vector3(
+      Math.cos(angle) * radius,
+      THREE.MathUtils.lerp(2.34, 1.3, progress),
+      Math.sin(angle) * radius,
+    );
+  };
+  let linkIndex = 0;
+  for (let chainIndex = 0; chainIndex < chainCount; chainIndex += 1) {
+    const angle = (chainIndex / chainCount) * Math.PI * 2;
+    for (let segment = 0; segment < linksPerChain; segment += 1) {
+      const progress = segment / (linksPerChain - 1);
+      const point = chainPoint(angle, progress);
+      const tangent = chainPoint(angle, Math.min(1, progress + 0.01))
+        .sub(chainPoint(angle, Math.max(0, progress - 0.01)))
+        .normalize();
+      link.position.copy(point);
+      link.quaternion.setFromUnitVectors(linkNormal, tangent);
+      if (segment % 2 === 1) {
+        link.quaternion.premultiply(
+          new THREE.Quaternion().setFromAxisAngle(tangent, Math.PI / 2),
+        );
+      }
+      link.scale.set(1, 1.35, 1);
+      link.updateMatrix();
+      chains.setMatrixAt(linkIndex, link.matrix);
+      linkIndex += 1;
+    }
+  }
+  chains.instanceMatrix.needsUpdate = true;
+  chains.castShadow = true;
+  group.add(chains);
   return group;
+}
+
+function addBasketHoop(group, radius, height, thickness, material) {
+  const hoop = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, thickness, 8, 32),
+    material,
+  );
+  hoop.rotation.x = Math.PI / 2;
+  hoop.position.y = height;
+  group.add(hoop);
+}
+
+function addBasketRod(group, start, end, material, radius) {
+  const direction = end.clone().sub(start);
+  const rod = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, direction.length(), 6),
+    material,
+  );
+  rod.position.copy(start).add(end).multiplyScalar(0.5);
+  rod.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    direction.normalize(),
+  );
+  rod.castShadow = true;
+  group.add(rod);
 }
 
 function addBasketRings(scene) {
@@ -267,68 +288,3 @@ function addBasketRings(scene) {
   });
 }
 
-function addWaterDetails(scene, ripples) {
-  const padMaterial = new THREE.MeshStandardMaterial({ color: "#65a34b", roughness: 0.68, side: THREE.DoubleSide });
-  const pads = [
-    [-8.1, -6.5, 0.85], [-5.7, -2.9, 0.64], [-9.2, 1.2, 0.52], [-6.4, 4.1, 0.9],
-    [7.6, -7, 0.72], [5.4, -3.4, 0.95], [9.3, 0.8, 0.62], [6.9, 4.3, 0.82],
-    [-2.4, -4.7, 0.55], [2.8, -5.3, 0.7], [-3.1, 2.4, 0.66], [3.7, 3.2, 0.5],
-  ];
-  for (const [x, z, radius] of pads) {
-    const pad = new THREE.Mesh(new THREE.CircleGeometry(radius, 22, 0.45, Math.PI * 1.82), padMaterial);
-    pad.rotation.x = -Math.PI / 2;
-    pad.position.set(x, -0.22, z);
-    pad.receiveShadow = true;
-    scene.add(pad);
-  }
-
-  const rippleMaterial = new THREE.MeshBasicMaterial({ color: "#73d3c3", transparent: true, opacity: 0.28, side: THREE.DoubleSide });
-  [[-3.4, -3], [4.1, 1.2], [-7.2, 5.4], [8, -1.2]].forEach(([x, z], index) => {
-    const ripple = new THREE.Mesh(new THREE.RingGeometry(0.58, 0.63, 48), rippleMaterial);
-    ripple.rotation.x = -Math.PI / 2;
-    ripple.position.set(x, -0.2 + index * 0.003, z);
-    scene.add(ripple);
-    ripples.push({ mesh: ripple, phase: index * 1.7 });
-  });
-
-  const reedMaterial = new THREE.MeshStandardMaterial({ color: "#799a51", roughness: 0.8 });
-  [[-10.2, -1], [10.5, 2.4], [-8.8, 7], [8.6, 7.4]].forEach(([x, z]) => {
-    for (let index = -1; index <= 1; index += 1) {
-      const reed = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.5 + Math.random() * 0.9, 6), reedMaterial);
-      reed.position.set(x + index * 0.18, 0.43, z + Math.abs(index) * 0.12);
-      reed.rotation.z = index * 0.12;
-      reed.castShadow = true;
-      scene.add(reed);
-    }
-  });
-}
-
-function addLabelMarker(scene, x, y, z, color) {
-  const marker = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.12, 0.12, 0.035, 20),
-    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.2 }),
-  );
-  marker.position.set(x, y, z);
-  scene.add(marker);
-}
-
-function zoneColor(zone) {
-  switch (zone) {
-    case "parked": return "#f0bf50";
-    case "circle-1": return "#c1fb69";
-    case "circle-2": return "#74d8b2";
-    case "fairway": return "#80a8cc";
-    default: return "#f0785d";
-  }
-}
-
-function clearGroup(group) {
-  for (const child of [...group.children]) {
-    group.remove(child);
-    child.traverse((object) => {
-      object.geometry?.dispose();
-      if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose());
-      else object.material?.dispose();
-    });
-  }
-}
