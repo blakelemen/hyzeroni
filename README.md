@@ -10,7 +10,7 @@ Deliver pizzas to disc golfers with the munchies while fighting back a swamp mon
 HOW THE GAME WORKS
 Every throw changes the battle
 
-Improve your standing. You get three throws; your closest shot to the basket counts on the leaderboard.
+Improve your standing. Choose one or three throws; your closest shot to the basket counts on the leaderboard.
 Help the community. Circle 2, Circle 1, and Parked shots deliver pizzas and lower the Behemoth's hunger.
 Hurt the community. Land outside Circle 2 and your shot falls into the swamp, feeding the Behemoth and raising its hunger.
 
@@ -30,9 +30,10 @@ npm run dev
 
 Open <http://localhost:8000>. Port 3000 may be occupied by another local
 static-file server; set `PORT` to override Hyzeroni's default. Enter the first
-player's name and a TechDisc Play token with throw access. The TechDisc remains
-connected across players; after each player's three throws, enter the next
-player's name without reconnecting the disc. When a TechDisc throw arrives,
+player's name, a one-or-three throw limit, and a TechDisc Play token with throw
+access. The TechDisc remains connected across players; after a player's chosen
+number of throws, enter the next player's name and throw limit without
+reconnecting the disc. When a TechDisc throw arrives,
 the page displays its sensor telemetry while the server requests a TechDisc
 flight simulation. It measures
 the simulated landing point against a basket fixed 150 ft from the tee, then

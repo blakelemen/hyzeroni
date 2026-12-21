@@ -7,6 +7,7 @@ import type {
   PlayerId,
   SimulatedFlightPath,
   ThrowId,
+  ThrowsPerPlayer,
 } from "../domain/models.ts";
 
 export interface TechDiscClient {
@@ -48,11 +49,16 @@ export class TechDiscSessionService {
   async createSession(
     displayName: string,
     token: string,
+    throwsPerPlayer: ThrowsPerPlayer = 3,
   ): Promise<PlayerId> {
     const client = this.options.createClient(token);
     const cursor = await client.fetchServerTime();
     const playerId = globalThis.crypto.randomUUID() as PlayerId;
-    this.options.competition.registerPlayer(playerId, displayName);
+    this.options.competition.registerPlayer(
+      playerId,
+      displayName,
+      throwsPerPlayer,
+    );
     this.sessions.set(playerId, {
       client,
       cursor,
@@ -62,7 +68,11 @@ export class TechDiscSessionService {
     return playerId;
   }
 
-  addPlayer(previousPlayerId: PlayerId, displayName: string): PlayerId | null {
+  addPlayer(
+    previousPlayerId: PlayerId,
+    displayName: string,
+    throwsPerPlayer: ThrowsPerPlayer = 3,
+  ): PlayerId | null {
     const session = this.sessions.get(previousPlayerId);
     const previousPlayer = this.options.competition.getPlayer(previousPlayerId);
     if (!session || !previousPlayer) return null;
@@ -70,10 +80,14 @@ export class TechDiscSessionService {
     const throwsTaken = previousPlayer.throwSlots.filter(
       (throwRecord) => throwRecord !== null,
     ).length;
-    if (throwsTaken < 3) return null;
+    if (throwsTaken < previousPlayer.throwsPerPlayer) return null;
 
     const playerId = globalThis.crypto.randomUUID() as PlayerId;
-    this.options.competition.registerPlayer(playerId, displayName);
+    this.options.competition.registerPlayer(
+      playerId,
+      displayName,
+      throwsPerPlayer,
+    );
     this.sessions.delete(previousPlayerId);
     this.sessions.set(playerId, session);
     return playerId;
@@ -121,11 +135,13 @@ export class TechDiscSessionService {
         const throwsTaken = player.throwSlots.filter(
           (throwRecord) => throwRecord !== null,
         ).length;
-        if (throwsTaken >= 3) {
+        if (throwsTaken >= player.throwsPerPlayer) {
           this.options.onThrowLimit(playerId);
           return;
         }
-        if (throwsTaken + session.pendingThrows.size >= 3) return;
+        if (throwsTaken + session.pendingThrows.size >= player.throwsPerPlayer) {
+          return;
+        }
 
         try {
           const telemetry = await session.client.fetchLatestThrow(
@@ -198,7 +214,9 @@ export class TechDiscSessionService {
     session.pendingThrows.delete(telemetry.id);
 
     const player = this.options.competition.getPlayer(playerId);
-    if (player?.throwSlots.every((slot) => slot !== null)) {
+    const throwsTaken =
+      player?.throwSlots.filter((slot) => slot !== null).length ?? 0;
+    if (player && throwsTaken >= player.throwsPerPlayer) {
       session.controller?.abort();
       this.options.onThrowLimit(playerId);
       return false;

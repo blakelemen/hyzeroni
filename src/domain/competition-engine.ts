@@ -13,6 +13,7 @@ import type {
   PlayerId,
   Throw,
   ThrowId,
+  ThrowsPerPlayer,
   ThrowsTaken,
 } from "./models.ts";
 
@@ -49,7 +50,11 @@ export class CompetitionEngine {
     return () => this.eventListeners.delete(listener);
   }
 
-  registerPlayer(id: PlayerId, displayName: string): Player {
+  registerPlayer(
+    id: PlayerId,
+    displayName: string,
+    throwsPerPlayer: ThrowsPerPlayer = 3,
+  ): Player {
     const normalizedName = displayName.trim();
     if (!normalizedName) {
       throw new Error("Player display name cannot be empty.");
@@ -61,6 +66,7 @@ export class CompetitionEngine {
     const player: Player = {
       id,
       displayName: normalizedName,
+      throwsPerPlayer,
       throwSlots: [null, null, null],
     };
     this.options.repository.addPlayer(this.options.competitionId, player);
@@ -96,8 +102,13 @@ export class CompetitionEngine {
     if (!player) {
       throw new Error(`Player ${playerId} is not registered in this competition.`);
     }
-    if (player.throwSlots.every((slot) => slot !== null)) {
-      throw new Error(`Player ${playerId} has already used all three throws.`);
+    const throwsTaken = player.throwSlots.filter((slot) => slot !== null).length;
+    if (throwsTaken >= player.throwsPerPlayer) {
+      const throwLimit =
+        player.throwsPerPlayer === 3 ? "all three throws" : "their one throw";
+      throw new Error(
+        `Player ${playerId} has already used ${throwLimit}.`,
+      );
     }
     const thrownAt = techDiscTelemetry?.thrownAt ?? new Date();
     if (!Number.isFinite(thrownAt.getTime())) {
@@ -223,6 +234,7 @@ export class CompetitionEngine {
         playerId: player.id,
         playerName: player.displayName,
         throwsTaken: playerThrows.length as ThrowsTaken,
+        throwsPerPlayer: player.throwsPerPlayer,
         bestThrowId: bestThrow?.id ?? null,
         bestDistanceToPin:
           bestThrow?.competitiveScore.distanceToPin ?? null,

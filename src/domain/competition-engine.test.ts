@@ -50,6 +50,21 @@ test("stores three throws per player and returns their closest throw", () => {
   assert.equal(createEngine(repository).getThrows().length, 3);
 });
 
+test("enforces a one-throw player limit", () => {
+  const engine = createEngine();
+  engine.registerPlayer(playerA, "Ada", 1);
+
+  engine.recordThrow(playerA, distance(12));
+
+  assert.throws(
+    () => engine.recordThrow(playerA, distance(8)),
+    /already used their one throw/,
+  );
+  assert.equal(engine.getThrows().length, 1);
+  assert.equal(engine.getLeaderboard()[0]?.throwsTaken, 1);
+  assert.equal(engine.getLeaderboard()[0]?.throwsPerPlayer, 1);
+});
+
 test("shares ranks for equal best throws and places players without throws last", () => {
   const engine = createEngine();
   engine.registerPlayer(playerA, "Ada");

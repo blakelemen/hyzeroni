@@ -120,6 +120,38 @@ test("scores a received throw from its simulated landing point", async () => {
   assert.equal(service.closeSession(playerId), true);
 });
 
+test("stops polling when a one-throw player completes their round", async () => {
+  const competition = new CompetitionEngine({
+    competitionId: "competition-one-throw" as CompetitionId,
+    repository: new InMemoryCompetitionRepository(),
+  });
+  const client = new FakeTechDiscClient([
+    makeTelemetry("one-throw-limit"),
+    makeTelemetry("must-not-be-scored"),
+  ]);
+  let resolveThrowLimit: (() => void) | undefined;
+  const throwLimitReached = new Promise<void>((resolve) => {
+    resolveThrowLimit = resolve;
+  });
+  const service = new TechDiscSessionService({
+    competition,
+    createClient: () => client,
+    onTelemetry: () => {},
+    onError: (_playerId, message) => {
+      throw new Error(message);
+    },
+    onThrowLimit: () => resolveThrowLimit?.(),
+  });
+
+  const playerId = await service.createSession("Chris", "test-token", 1);
+  service.startPolling(playerId);
+  await throwLimitReached;
+
+  assert.equal(competition.getPlayer(playerId)?.throwsPerPlayer, 1);
+  assert.equal(competition.getThrows().length, 1);
+  assert.equal(service.closeSession(playerId), true);
+});
+
 test("skips low-speed attempts and continues waiting for a scoreable throw", async () => {
   const competition = new CompetitionEngine({
     competitionId: "competition-2" as CompetitionId,

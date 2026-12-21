@@ -1,5 +1,6 @@
 const form = document.querySelector("#connection-form");
 const playerNameInput = document.querySelector("#player-name");
+const throwsPerPlayerInput = document.querySelector("#throws-per-player");
 const tokenField = document.querySelector("#token-field");
 const tokenInput = document.querySelector("#token");
 const connectButton = document.querySelector("#connect-button");
@@ -46,6 +47,7 @@ let gameStateRequest;
 let refreshQueued = false;
 let liveBehemothStage = "Sleeping";
 let previewStageIndex = null;
+const throwsPerPlayerById = new Map();
 
 form.addEventListener("submit", connect);
 disconnectButton.addEventListener("click", () => void disconnect());
@@ -117,7 +119,7 @@ socket.on("session:throw-limit", () => {
   setSessionAvailable(true);
   retryScoringButton.hidden = true;
   setStatus(
-    "All three throws are recorded. Enter the next player's name to continue with the connected disc.",
+    "Your selected throws are recorded. Enter the next player's name to continue with the connected disc.",
   );
 });
 
@@ -129,8 +131,13 @@ async function connect(event) {
   event.preventDefault();
   const displayName = playerNameInput.value.trim();
   const token = tokenInput.value.trim();
+  const throwsPerPlayer = Number(throwsPerPlayerInput.value);
   const previousPlayerId = completedPlayerId;
-  if (!displayName || (!previousPlayerId && !token)) {
+  if (
+    !displayName ||
+    (throwsPerPlayer !== 1 && throwsPerPlayer !== 3) ||
+    (!previousPlayerId && !token)
+  ) {
     setStatus(
       previousPlayerId
         ? "Enter the next player's name."
@@ -151,7 +158,9 @@ async function connect(event) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          previousPlayerId ? { displayName } : { displayName, token },
+          previousPlayerId
+            ? { displayName, throwsPerPlayer }
+            : { displayName, token, throwsPerPlayer },
         ),
       },
     );
@@ -297,6 +306,9 @@ function handleGameEvent(event) {
 }
 
 function renderGameState(state) {
+  for (const player of state.players) {
+    throwsPerPlayerById.set(player.id, player.throwsPerPlayer);
+  }
   renderBehemothStage(state.behemoth.stage);
   basketDistance.textContent = `${state.basketDistanceFromTeeFeet} ft`;
   hungerScore.textContent = state.behemoth.hungerScore;
@@ -366,7 +378,9 @@ function renderLeaderboard(entries) {
     rank.className = "leaderboard-rank";
     rank.textContent = `${entry.rank}.`;
     const name = document.createElement("span");
-    name.textContent = `${entry.playerName} · ${entry.throwsTaken}/3 throws`;
+    const throwsPerPlayer =
+      entry.throwsPerPlayer ?? throwsPerPlayerById.get(entry.playerId) ?? 3;
+    name.textContent = `${entry.playerName} · ${entry.throwsTaken}/${throwsPerPlayer} throws`;
     const best = document.createElement("span");
     best.className = "leaderboard-distance";
     best.textContent =
@@ -478,6 +492,7 @@ function strongText(text) {
 function setSessionActive(active) {
   connectionIndicator.classList.toggle("connected", active);
   playerNameInput.disabled = active;
+  throwsPerPlayerInput.disabled = active;
   tokenInput.disabled = active;
   connectButton.disabled = active;
   disconnectButton.hidden = !active;
@@ -495,6 +510,7 @@ function setSessionAvailable(available) {
 
 function setFormBusy(busy) {
   playerNameInput.disabled = busy;
+  throwsPerPlayerInput.disabled = busy;
   tokenInput.disabled = busy;
   connectButton.disabled = busy;
 }

@@ -12,6 +12,7 @@ export type ThrowSlots = readonly [
   Throw | null,
   Throw | null,
 ];
+export type ThrowsPerPlayer = 1 | 3;
 
 export type CommunityImpact =
   | { landingZone: "swamp"; hungerDelta: 2 }
@@ -71,6 +72,7 @@ export interface SimulatedFlightPath {
 export interface Player {
   id: PlayerId;
   displayName: string;
+  throwsPerPlayer: ThrowsPerPlayer;
   throwSlots: ThrowSlots;
 }
 
@@ -113,6 +115,7 @@ export interface LeaderboardEntry {
   playerId: PlayerId;
   playerName: string;
   throwsTaken: ThrowsTaken;
+  throwsPerPlayer: ThrowsPerPlayer;
   bestThrowId: ThrowId | null;
   bestDistanceToPin: DistanceFeet | null;
 }

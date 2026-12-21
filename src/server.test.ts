@@ -198,6 +198,70 @@ test("connects telemetry to a scored throw and streams game results", async () =
   }
 });
 
+test("registers the selected throw limit for a new leaderboard player", async () => {
+  const server = createHyzeroniServer({
+    createTechDiscClient: () =>
+      new FixtureTechDiscClient([makeFixtureThrow(1)]),
+  });
+  await new Promise<void>((resolve) => server.httpServer.listen(0, resolve));
+  const address = server.httpServer.address() as AddressInfo;
+
+  try {
+    const sessionResponse = await fetch(
+      `http://127.0.0.1:${address.port}/api/sessions`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: "One Throw",
+          token: "fixture-token",
+          throwsPerPlayer: 1,
+        }),
+      },
+    );
+    assert.equal(sessionResponse.status, 201);
+    const { playerId } = (await sessionResponse.json()) as {
+      playerId: PlayerId;
+    };
+
+    const stateResponse = await fetch(
+      `http://127.0.0.1:${address.port}/api/game`,
+    );
+    const state = (await stateResponse.json()) as {
+      players: Array<{ id: PlayerId; throwsPerPlayer: number }>;
+      leaderboard: Array<{
+        playerId: PlayerId;
+        throwsTaken: number;
+        throwsPerPlayer: number;
+      }>;
+    };
+    assert.equal(
+      state.players.find((player) => player.id === playerId)?.throwsPerPlayer,
+      1,
+    );
+    assert.deepEqual(
+      state.leaderboard.find((entry) => entry.playerId === playerId),
+      {
+        rank: 1,
+        playerId,
+        playerName: "One Throw",
+        throwsTaken: 0,
+        throwsPerPlayer: 1,
+        bestThrowId: null,
+        bestDistanceToPin: null,
+      },
+    );
+
+    const closeResponse = await fetch(
+      `http://127.0.0.1:${address.port}/api/sessions/${playerId}/close`,
+      { method: "POST" },
+    );
+    assert.equal(closeResponse.status, 204);
+  } finally {
+    await new Promise<void>((resolve) => server.io.close(() => resolve()));
+  }
+});
+
 test("adds a new player after three throws without creating another TechDisc client", async () => {
   const client = new FixtureTechDiscClient([
     makeFixtureThrow(1),

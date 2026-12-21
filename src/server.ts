@@ -11,6 +11,7 @@ import type {
   CompetitionId,
   HyzeroniThrow,
   PlayerId,
+  ThrowsPerPlayer,
 } from "./domain/models.ts";
 import { TechDiscSessionService } from "./application/techdisc-session-service.ts";
 import type { TechDiscClient } from "./application/techdisc-session-service.ts";
@@ -105,6 +106,7 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
         id: player.id,
         displayName: player.displayName,
         throwsTaken: player.throwSlots.filter((slot) => slot !== null).length,
+        throwsPerPlayer: player.throwsPerPlayer,
       })),
       recordedThrows: players.flatMap((player) =>
         player.throwSlots.flatMap((throwRecord) =>
@@ -129,6 +131,9 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
 
   app.post("/api/sessions", async (request, response, next) => {
     const body = asRecord(request.body);
+    const throwsPerPlayer = body
+      ? asThrowsPerPlayer(body.throwsPerPlayer)
+      : null;
     if (
       !body ||
       typeof body.displayName !== "string" ||
@@ -139,11 +144,16 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
       response.status(400).json({ error: "Display name and TechDisc token are required." });
       return;
     }
+    if (throwsPerPlayer === null) {
+      response.status(400).json({ error: "Throw limit must be 1 or 3." });
+      return;
+    }
 
     try {
       const playerId = await sessionService.createSession(
         body.displayName,
         body.token,
+        throwsPerPlayer,
       );
       response.status(201).json({ playerId });
     } catch (error) {
@@ -175,23 +185,30 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
   app.post("/api/sessions/:playerId/players", (request, response) => {
     const previousPlayerId = asPlayerId(request.params.playerId);
     const body = asRecord(request.body);
+    const throwsPerPlayer = body
+      ? asThrowsPerPlayer(body.throwsPerPlayer)
+      : null;
     if (
       !previousPlayerId ||
       !body ||
       typeof body.displayName !== "string" ||
-      !body.displayName.trim()
+      !body.displayName.trim() ||
+      throwsPerPlayer === null
     ) {
-      response.status(400).json({ error: "A player name is required." });
+      response.status(400).json({
+        error: "A player name and a throw limit of 1 or 3 are required.",
+      });
       return;
     }
 
     const playerId = sessionService.addPlayer(
       previousPlayerId,
       body.displayName,
+      throwsPerPlayer,
     );
     if (!playerId) {
       response.status(409).json({
-        error: "The previous player must finish all three throws first.",
+        error: "The previous player must finish their selected throws first.",
       });
       return;
     }
@@ -265,4 +282,9 @@ function isUuid(value: string): boolean {
   return /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(
     value,
   );
+}
+
+function asThrowsPerPlayer(value: unknown): ThrowsPerPlayer | null {
+  if (value === undefined) return 3;
+  return value === 1 || value === 3 ? value : null;
 }

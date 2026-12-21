@@ -153,12 +153,28 @@ label {
 
 .player-row {
   display: flex;
+  align-items: center;
   gap: 9px;
+}
+
+.throws-per-player-label {
+  margin: 0;
+  white-space: nowrap;
 }
 
 input {
   flex: 1;
   min-width: 0;
+  border: 1px solid #3b493d;
+  border-radius: 7px;
+  outline: none;
+  background: #111a13;
+  color: #edf2e8;
+  padding: 12px 13px;
+  font: 13px "DM Mono", monospace;
+}
+
+select {
   border: 1px solid #3b493d;
   border-radius: 7px;
   outline: none;
