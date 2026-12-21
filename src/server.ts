@@ -43,9 +43,12 @@ export interface HyzeroniServerOptions {
   behemoth?: BehemothEngine;
   responseStore?: TechDiscResponseStore;
   createTechDiscClient?: (token: string) => TechDiscClient;
+  techDiscToken?: string;
 }
 
 export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
+  const configuredTechDiscToken =
+    options.techDiscToken?.trim() || process.env.TECHDISC_TOKEN?.trim() || null;
   const competitionId = globalThis.crypto.randomUUID() as CompetitionId;
   const behemoth = options.behemoth ?? new BehemothEngine();
   const competition = new CompetitionEngine({
@@ -97,6 +100,13 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
   });
   app.use("/images", express.static(resolve(staticRoot, "images")));
 
+  app.get("/api/config", (_request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    response.json({
+      techDiscTokenConfigured: configuredTechDiscToken !== null,
+    });
+  });
+
   app.get("/api/game", (_request, response) => {
     response.setHeader("Cache-Control", "no-store");
     const players = competition.getPlayers();
@@ -137,11 +147,20 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
     if (
       !body ||
       typeof body.displayName !== "string" ||
-      typeof body.token !== "string" ||
-      !body.displayName.trim() ||
-      !body.token.trim()
+      !body.displayName.trim()
     ) {
-      response.status(400).json({ error: "Display name and TechDisc token are required." });
+      response.status(400).json({ error: "A player name is required." });
+      return;
+    }
+    const token =
+      typeof body.token === "string" && body.token.trim()
+        ? body.token.trim()
+        : configuredTechDiscToken;
+    if (!token) {
+      response.status(400).json({
+        error:
+          "A TechDisc token is required. Enter one or configure TECHDISC_TOKEN on the server.",
+      });
       return;
     }
     if (throwsPerPlayer === null) {
@@ -152,7 +171,7 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
     try {
       const playerId = await sessionService.createSession(
         body.displayName,
-        body.token,
+        token,
         throwsPerPlayer,
       );
       response.status(201).json({ playerId });

@@ -43,6 +43,7 @@ const socket = io();
 let activePlayerId = null;
 let completedPlayerId = null;
 let latestTelemetry = null;
+let serverTokenConfigured = false;
 let gameStateRequest;
 let refreshQueued = false;
 let liveBehemothStage = "Sleeping";
@@ -136,12 +137,14 @@ async function connect(event) {
   if (
     !displayName ||
     (throwsPerPlayer !== 1 && throwsPerPlayer !== 3) ||
-    (!previousPlayerId && !token)
+    (!previousPlayerId && !serverTokenConfigured && !token)
   ) {
     setStatus(
       previousPlayerId
         ? "Enter the next player's name."
-        : "Enter a player name and TechDisc token.",
+        : serverTokenConfigured
+          ? "Enter a player name."
+          : "Enter a player name and TechDisc token.",
       true,
     );
     return;
@@ -160,7 +163,11 @@ async function connect(event) {
         body: JSON.stringify(
           previousPlayerId
             ? { displayName, throwsPerPlayer }
-            : { displayName, token, throwsPerPlayer },
+            : {
+                displayName,
+                throwsPerPlayer,
+                ...(serverTokenConfigured ? {} : { token }),
+              },
         ),
       },
     );
@@ -500,10 +507,11 @@ function setSessionActive(active) {
 
 function setSessionAvailable(available) {
   connectionIndicator.classList.toggle("connected", available);
-  tokenField.hidden = available || Boolean(activePlayerId);
-  tokenInput.required = !available;
-  tokenInput.disabled = available;
-  connectButton.textContent = available ? "Submit" : "Connect";
+  tokenField.hidden =
+    available || Boolean(activePlayerId) || serverTokenConfigured;
+  tokenInput.required = !available && !serverTokenConfigured;
+  tokenInput.disabled = available || serverTokenConfigured;
+  connectButton.textContent = "Play!";
   playerNameInput.placeholder = available ? "Next player's name" : "Your name";
   disconnectButton.hidden = !available && !activePlayerId;
 }
@@ -542,6 +550,22 @@ function errorMessage(error) {
   return error instanceof Error ? error.message : "An unexpected error occurred.";
 }
 
+async function loadServerConfiguration() {
+  try {
+    const config = await requestJson("/api/config", { cache: "no-store" });
+    if (typeof config?.techDiscTokenConfigured !== "boolean") {
+      throw new Error("The server returned invalid configuration.");
+    }
+    serverTokenConfigured = config.techDiscTokenConfigured;
+    setSessionAvailable(Boolean(completedPlayerId));
+  } catch (error) {
+    setStatus(
+      `Unable to load server configuration: ${errorMessage(error)}`,
+      true,
+    );
+  }
+}
+
 const savedPlayerId = sessionStorage.getItem("hyzeroniPlayerId");
 if (savedPlayerId) {
   activePlayerId = savedPlayerId;
@@ -550,4 +574,5 @@ if (savedPlayerId) {
   setStatus("Reconnecting to your TechDisc session…");
   socket.emit("session:subscribe", activePlayerId);
 }
+void loadServerConfiguration();
 void refreshGameState();
