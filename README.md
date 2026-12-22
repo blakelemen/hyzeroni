@@ -5,10 +5,77 @@ TechDisc-powered closest-to-the-pin pizza delivery challenge.
 ## Gameplay
 
 Deliver pizzas. Fight back the Behemoth.
-Deliver pizzas to disc golfers with the munchies while fighting back a swamp monster together.
+Deliver pizzas to the Parked Rangers to fight back the swamp monster.
 
-HOW THE GAME WORKS
-Every throw changes the battle
+## The Premise
+
+Hyzeroni is a closest-to-the-pin disc golf challenge in
+which players use real TechDisc throw data to simulate flights through
+creature-filled holes. Their mission is to deliver pizzas to stranded Parked
+Rangers. A successful delivery helps the Rangers and brings positive
+consequences; a failed attempt can feed the creature blocking the route, making
+the next throw harder.
+
+## Who Are the Parked Rangers?
+
+In disc golf, a shot is “parked” when it lands right beneath
+or very close to the basket. The Parked Rangers are fellow disc golfers with a
+passion for understanding why certain holes are so difficult to park. They
+travel to challenging holes, observe flight paths, study hazards, and
+investigate what keeps good throws from reaching the target.
+
+They are not conventional park rangers or professional
+scientists. They are curious disc golfers doing fieldwork on the sport they
+love. Pizza is simply a practical, fun way to get food to them when an
+investigation leaves them stranded.
+
+## Case File: Benbrook Ranch, Hole 4
+
+At Hole 4 of Benbrook Ranch Disc Golf Course, a murky water
+hazard reportedly claims 35–50 discs each month. What looks like an unforgiving
+stretch of water is also the territory of the Benbrook Behemoth.
+
+The Behemoth was not always enormous. A mysterious
+swamp-dwelling creature began feeding on discs lost in the water. Over time,
+that steady diet of plastic transformed it into the bright-green, tentacled
+monster known today. The more discs it consumes, the bigger and more difficult
+to navigate it becomes.
+
+## The Benbrook Investigation
+
+Intrigued by the difficulty of parking Hole 4 and the
+extraordinary number of lost discs, a team of Parked Rangers sets up an
+observation position beyond the water hazard, near the target. Their goal is to
+understand the hole and the force behind its missing discs.
+
+During the investigation, the Behemoth blocks their route
+back. The Rangers can still observe the hole, but they cannot easily get
+supplies across the hazard. They are stranded on the far side, hungry and still
+determined to learn what makes the hole so difficult.
+
+## Operation Pizza Delivery
+
+Disc golfers answer the call by sending simulated pizza
+deliveries toward the Rangers using their real throw data. Each attempt must
+navigate the Behemoth’s territory and finish as close to the Rangers’ position
+as possible.
+
+When a delivery succeeds, the Rangers eat, celebrate, and
+can continue their investigation. When a throw fails and the Behemoth
+intercepts it, the creature feeds and grows, narrowing or complicating the path
+for later attempts. The challenge evolves as players throw.
+
+## The Heart of the Story
+
+Hyzeroni turns a familiar disc golf frustration into a
+living legend. Lost discs have made a monster. Passionate disc golfers want to
+understand the hole. Other disc golfers use their own skills to get pizzas past
+the obstacle. Every throw can help the Rangers or make the Behemoth more
+formidable.
+
+## How the Game Works
+
+Every throw changes the battle.
 
 Improve your standing. Choose one or three throws; your closest shot to the basket counts on the leaderboard.
 Help the community. Circle 2, Circle 1, and Parked shots deliver pizzas and lower the Behemoth's hunger.

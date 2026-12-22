@@ -65,6 +65,27 @@ h1 span {
   white-space: nowrap;
 }
 
+.lore {
+  margin: -20px 0 20px;
+  padding: 22px 24px;
+}
+
+.lore h2 {
+  margin: 5px 0 12px;
+}
+
+.lore h3 {
+  margin: 20px 0 6px;
+  font-size: 18px;
+}
+
+.lore p:not(.eyebrow) {
+  max-width: 900px;
+  margin: 0 0 10px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
 .game-guide {
   margin: -20px 0 20px;
   padding: 22px 24px;
@@ -584,6 +605,10 @@ footer a:hover {
   }
 
   .connection {
+    padding: 18px;
+  }
+
+  .lore {
     padding: 18px;
   }
 
