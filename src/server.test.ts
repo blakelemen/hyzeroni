@@ -185,6 +185,8 @@ test("connects telemetry to a scored throw and streams game results", async () =
         /^image\/png/,
         `${stage} image has the PNG content type`,
       );
+      // Drain the body so the connection closes and io.close() can finish.
+      await behemothImageResponse.arrayBuffer();
     }
 
     const closeResponse = await fetch(
