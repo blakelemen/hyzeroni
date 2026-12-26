@@ -46,7 +46,7 @@ REST endpoints: `GET /api/config`, `GET /api/game` (full state snapshot), `POST 
 
 The Behemoth stage controls in `app.js` (increase, decrease, reset) are a client-side preview only and never change server state.
 
-The game is one full-screen pane (`.game` in `index.html`, laid out by `ui/game/game.css`): sign-in, scene, throw card, standings and throw log. Story and rules follow below it. From 1000 px wide the pane is exactly one viewport tall and only the standings and throw log scroll.
+The game is one full-screen pane (`.game` in `index.html`, laid out by `ui/game/game.css`): marquee (logo and scores), sign-in, scene, throw card, standings and throw log (order tickets on a rail). The look is a pizza-parlor arcade cabinet: red and check around a purple play field. Story and rules follow below it. From 1100 px wide the pane is exactly one viewport tall and only the standings and throw log scroll.
 
 `app.js` owns the state those parts share: `recordedThrows`, `leaderboardEntries`, and `selectedThrowId`. Selecting a throw (from the log, or a player's best from the standings) shows it in the card, marks it in both lists and replays its flight; live activity clears the selection. `ui/game/throw-card.js`, `ui/game/throw-log.js` and `ui/leaderboard/leaderboard.js` only render; ranks, zones and distances come from the server.
 

@@ -1,4 +1,5 @@
-// Every scored throw, newest first. Picking one selects it across the game.
+// Every scored throw as an order ticket on the rail, newest first.
+// Picking one selects it across the game.
 
 import { distanceParts, element, revealIn, throwIcon, zoneLabel } from "./throws.js";
 
@@ -13,7 +14,7 @@ export function createThrowLog({ list, onSelect }) {
     if (recordedThrows.length === 0) {
       chips.clear();
       list.replaceChildren(
-        element("li", "throw-log-empty", "Scored throws will line up here."),
+        element("li", "throw-log-empty", "Orders up! Scored throws hang here."),
       );
       return;
     }
@@ -30,7 +31,7 @@ export function createThrowLog({ list, onSelect }) {
       const { id } = recorded.throwRecord;
       let chip = chips.get(id);
       if (!chip) {
-        chip = buildChip(recorded);
+        chip = buildChip(recorded, recordedThrows.length - index);
         chips.set(id, chip);
       }
       if (list.children[index] !== chip) {
@@ -48,7 +49,7 @@ export function createThrowLog({ list, onSelect }) {
   return { render, reveal };
 }
 
-function buildChip({ playerName, throwRecord }) {
+function buildChip({ playerName, throwRecord }, number) {
   const zone = throwRecord.communityImpact.landingZone;
   const feet = throwRecord.competitiveScore.distanceToPin;
   const button = element("button", "throw-chip");
@@ -64,6 +65,7 @@ function buildChip({ playerName, throwRecord }) {
   button.append(
     throwIcon(throwRecord),
     distance,
+    element("span", "throw-chip-number", `#${number}`),
     element("span", "throw-chip-name", playerName),
   );
   const item = element("li");

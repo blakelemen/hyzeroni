@@ -24,6 +24,8 @@ const increaseBehemothButton = document.querySelector("#behemoth-increase-button
 const resetBehemothButton = document.querySelector("#behemoth-reset-button");
 const hungerScore = document.querySelector("#hunger-score");
 const pizzasFed = document.querySelector("#pizzas-fed");
+const topShot = document.querySelector("#top-shot");
+const topShotPlayer = document.querySelector("#top-shot-player");
 const deliveryCount = document.querySelector("#delivery-count");
 const fullscreenButton = document.querySelector("#fullscreen-button");
 
@@ -448,6 +450,13 @@ function resetBehemothPreview() {
 /** Standings and throw log show the same throws and the same selection. */
 function renderThrows() {
   throwCount.textContent = recordedThrows.length;
+  const leader = leaderboardEntries.find(
+    ({ bestDistanceToPin }) => bestDistanceToPin !== null,
+  );
+  topShot.textContent = leader
+    ? `${leader.bestDistanceToPin.toFixed(1)} ft`
+    : "None yet";
+  topShotPlayer.textContent = leader?.playerName ?? "";
   const selected = findThrow(selectedThrowId);
   leaderboard.render(leaderboardEntries, recordedThrows, selected?.playerId);
   throwLog.render(recordedThrows, selectedThrowId ?? latestThrowId);

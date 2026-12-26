@@ -418,7 +418,7 @@ test("serves the leaderboard module and artwork", async () => {
     for (const [file, type] of [
       ["leaderboard.js", "javascript"],
       ["leaderboard.css", "css"],
-      ["frame.png", "image/png"],
+      ["title.png", "image/png"],
     ]) {
       const response = await fetch(
         `http://127.0.0.1:${port}/ui/leaderboard/${file}`,
