@@ -1,0 +1,343 @@
+// Live scene effects drawn over the Behemoth artwork: the pizza's flight,
+// deliveries, swamp splashes, Pizza Parties and the hunger gauge.
+// Effects play one at a time, so nothing gives away a throw before it lands.
+
+/** Drawing space. The artwork is exactly twice this size. */
+const SIZE = 384;
+const BASKET_FEET = 150;
+const MAX_HUNGER = 10;
+const STAGES = [
+  "Sleeping",
+  "Dormant",
+  "Hungry",
+  "Awakened",
+  "Massive",
+  "Legendary",
+];
+
+/** Foot of the basket in each stage's artwork, in drawing units. */
+const BASKET_BY_STAGE = {
+  Sleeping: [246, 170],
+  Dormant: [289, 166],
+  Hungry: [242, 174],
+  Awakened: [245, 164],
+  Massive: [290, 163],
+  Legendary: [294, 157],
+};
+
+const SHEETS = {
+  "pizza-128": { width: 128, height: 128, columns: 16 },
+  "pizza-64": { width: 64, height: 64, columns: 16 },
+  "pizza-32": { width: 32, height: 32, columns: 16 },
+  steam: { width: 32, height: 32, columns: 8 },
+  splash: { width: 96, height: 80, columns: 12 },
+  "landing-pin": { width: 80, height: 80, columns: 16 },
+  "delivered-circle-2": { width: 192, height: 176, columns: 9 },
+  "delivered-circle-1": { width: 192, height: 176, columns: 9 },
+  "delivered-parked": { width: 192, height: 176, columns: 9 },
+  "pizza-party": { width: 384, height: 384, columns: 8 },
+  "gauge-back": { width: 256, height: 104, columns: 1 },
+  "gauge-fill": { width: 154, height: 24, columns: 16 },
+  "gauge-maw": { width: 256, height: 104, columns: 1 },
+  "gauge-portrait": { width: 256, height: 104, columns: 16 },
+  "gauge-labels": { width: 256, height: 104, columns: 1 },
+};
+
+const PIN_ROW = { "circle-2": 0, "circle-1": 1, parked: 2 };
+const TILT_ROW = { left: 0, flat: 1, right: 2 };
+const GAUGE = { x: 64, y: 2, fillX: 88, fillY: 42, fps: 12 };
+const EFFECT_FPS = 15;
+const FRAME_MS = 1000 / 30;
+/** Party frame hidden behind the flash, where the artwork is swapped. */
+const PARTY_IMPACT_FRAME = 11;
+
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+export function createScene(canvas) {
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+  const context = canvas.getContext("2d");
+  context.imageSmoothingEnabled = false;
+  const images = loadSheets();
+
+  let gauge = { stageIndex: 0, fill: gaugeFill(0) };
+  let shownFill = gauge.fill;
+  let drawEffect = null;
+  let queue = Promise.resolve();
+
+  /** Run after every effect already waiting. */
+  function enqueue(task) {
+    queue = queue.then(task).catch((error) => console.error(error));
+    return queue;
+  }
+
+  /** Draw an effect until its time is up. Hidden pages skip straight past. */
+  function play(durationMs, draw) {
+    if (document.hidden) return Promise.resolve();
+    return new Promise((resolve) => {
+      const startedAt = performance.now();
+      drawEffect = () => {
+        const elapsed = performance.now() - startedAt;
+        if (elapsed < durationMs && !document.hidden) {
+          draw(elapsed);
+          return;
+        }
+        drawEffect = null;
+        resolve();
+      };
+    });
+  }
+
+  function sprite(name, frame, x, y, width, height) {
+    const image = images[name];
+    if (!image.naturalWidth) return;
+    const sheet = SHEETS[name];
+    context.drawImage(
+      image,
+      (frame % sheet.columns) * sheet.width,
+      Math.floor(frame / sheet.columns) * sheet.height,
+      sheet.width,
+      sheet.height,
+      Math.round(x),
+      Math.round(y),
+      Math.round(width ?? sheet.width),
+      Math.round(height ?? sheet.height),
+    );
+  }
+
+  function drawGauge(now) {
+    const frame = reducedMotion.matches
+      ? 0
+      : Math.floor((now / 1000) * GAUGE.fps) % 16;
+    const row = gauge.stageIndex * 16;
+    shownFill += (gauge.fill - shownFill) * (reducedMotion.matches ? 1 : 0.12);
+    const { width, height } = SHEETS["gauge-fill"];
+    sprite("gauge-back", 0, GAUGE.x, GAUGE.y);
+    context.save();
+    context.beginPath();
+    context.rect(
+      GAUGE.x + GAUGE.fillX,
+      GAUGE.y + GAUGE.fillY,
+      Math.round(width * shownFill),
+      height,
+    );
+    context.clip();
+    sprite(
+      "gauge-fill",
+      row + frame,
+      GAUGE.x + GAUGE.fillX,
+      GAUGE.y + GAUGE.fillY,
+    );
+    context.restore();
+    sprite("gauge-maw", 0, GAUGE.x, GAUGE.y);
+    sprite("gauge-portrait", row + frame, GAUGE.x, GAUGE.y);
+    sprite("gauge-labels", gauge.stageIndex, GAUGE.x, GAUGE.y);
+  }
+
+  function render() {
+    if (document.hidden) {
+      drawEffect?.();
+      return;
+    }
+    context.clearRect(0, 0, SIZE, SIZE);
+    drawGauge(performance.now());
+    drawEffect?.();
+  }
+
+  /** Match the gauge to the stage on show. */
+  function setGauge(stage, effectiveHunger) {
+    const stageIndex = STAGES.indexOf(stage);
+    gauge = {
+      stageIndex,
+      fill: gaugeFill(effectiveHunger ?? stageIndex * 2),
+    };
+  }
+
+  /** Fly a scored throw. Resolves when it lands. */
+  function flyThrow(throwRecord, getStage) {
+    return enqueue(async () => {
+      const path = throwRecord.flightPath;
+      if (!path?.length) return;
+      const project = createProjection(BASKET_BY_STAGE[getStage()]);
+      if (!reducedMotion.matches && path.length > 1) {
+        await playFlight(path, project);
+      }
+      // Mark the spot without holding up the score.
+      const [, forward, right] = path.at(-1);
+      const [x, y] = project(forward, right, 0);
+      const spot = [clamp(x, 24, SIZE - 24), clamp(y, 150, SIZE - 30)];
+      void enqueue(() => playLanding(throwRecord, spot));
+    });
+  }
+
+  function playFlight(path, project) {
+    const flightSeconds = path.at(-1)[0];
+    const duration = clamp(flightSeconds * 600, 1200, 2400);
+    const steam = [];
+    let nextSteamAt = 0;
+    return play(duration, (elapsed) => {
+      const seconds = (elapsed / duration) * flightSeconds;
+      const [x, y, depth] = project(...positionAt(path, seconds));
+      if (elapsed >= nextSteamAt) {
+        steam.push({ x, y, size: 40 * depth, bornAt: elapsed });
+        nextSteamAt = elapsed + 70;
+      }
+      for (const puff of steam) {
+        const frame = Math.floor((elapsed - puff.bornAt) / 60);
+        if (frame > 7) continue;
+        const size = Math.max(10, puff.size);
+        sprite("steam", frame, puff.x - size / 2, puff.y - size / 2, size, size);
+      }
+      const size = Math.max(20, 112 * depth);
+      const sheet = size > 64 ? 128 : size > 32 ? 64 : 32;
+      const spin = Math.floor((elapsed / 1000) * 24) % 16;
+      const tilt = TILT_ROW[tiltAt(path, seconds)] * 16;
+      sprite(
+        `pizza-${sheet}`,
+        tilt + spin,
+        x - size / 2,
+        y - size / 2,
+        size,
+        size,
+      );
+    });
+  }
+
+  function playLanding(throwRecord, [x, y]) {
+    const zone = throwRecord.communityImpact.landingZone;
+    if (!(zone in PIN_ROW)) {
+      return play(reducedMotion.matches ? 900 : 800, (elapsed) => {
+        const frame = reducedMotion.matches
+          ? 4
+          : Math.min(11, Math.floor((elapsed / 1000) * EFFECT_FPS));
+        sprite("splash", frame, x - 48, y - 60);
+      });
+    }
+    return play(1000, (elapsed) => {
+      const frame = reducedMotion.matches
+        ? 0
+        : Math.floor((elapsed / 1000) * 16) % 16;
+      sprite("landing-pin", PIN_ROW[zone] * 16 + frame, x - 40, y - 64);
+    });
+  }
+
+  /** Pizza box, "Delivered!" and the zone ribbon. */
+  function celebrateDelivery(zone) {
+    const name = `delivered-${zone}`;
+    return enqueue(() =>
+      playSheet(name, 42, 26, (SIZE - 192) / 2, 140),
+    );
+  }
+
+  /** Full-scene party. `onImpact` runs while the flash hides the artwork. */
+  function celebratePizzaParty(onImpact) {
+    return enqueue(async () => {
+      let swapped = false;
+      const swap = () => {
+        if (swapped) return;
+        swapped = true;
+        onImpact();
+      };
+      try {
+        await playSheet("pizza-party", 74, 40, 0, 0, (frame) => {
+          if (frame >= PARTY_IMPACT_FRAME) swap();
+        });
+      } finally {
+        swap();
+      }
+    });
+  }
+
+  /** Play a sheet once, or hold one still frame when motion is reduced. */
+  function playSheet(name, frames, stillFrame, x, y, onFrame = () => {}) {
+    if (reducedMotion.matches) {
+      return play(2000, () => {
+        onFrame(stillFrame);
+        sprite(name, stillFrame, x, y);
+      });
+    }
+    return play((frames / EFFECT_FPS) * 1000, (elapsed) => {
+      const frame = Math.min(
+        frames - 1,
+        Math.floor((elapsed / 1000) * EFFECT_FPS),
+      );
+      onFrame(frame);
+      sprite(name, frame, x, y);
+    });
+  }
+
+  setInterval(render, FRAME_MS);
+  return {
+    enqueue,
+    setGauge,
+    flyThrow,
+    celebrateDelivery,
+    celebratePizzaParty,
+  };
+}
+
+function loadSheets() {
+  return Object.fromEntries(
+    Object.keys(SHEETS).map((name) => {
+      const image = new Image();
+      image.src = `/ui/scene/${name}.webp`;
+      return [name, image];
+    }),
+  );
+}
+
+/** Each stage spans two hunger points and one sixth of the gauge. */
+function gaugeFill(effectiveHunger) {
+  return clamp((effectiveHunger + 1) / (MAX_HUNGER + 2), 0, 1);
+}
+
+/**
+ * View from the tee: feet (forward, right, up) to drawing units, plus how
+ * large something looks there compared with at the tee.
+ */
+function createProjection([basketX, basketY]) {
+  const teeX = SIZE / 2;
+  const teeY = 372;
+  const horizonY = basketY - 25;
+  const eye = (BASKET_FEET * 25) / (teeY - horizonY - 25);
+  const pixelsPerFoot = 13;
+  const nearness = (forward) => eye / (Math.max(0, forward) + eye);
+  const basketNearness = nearness(BASKET_FEET);
+
+  return (forward, right, up) => {
+    const near = nearness(forward);
+    const aimX =
+      teeX + ((basketX - teeX) * (1 - near)) / (1 - basketNearness);
+    return [
+      aimX + right * pixelsPerFoot * near,
+      horizonY + (teeY - horizonY) * near - up * pixelsPerFoot * near,
+      near ** 0.75,
+    ];
+  };
+}
+
+function positionAt(path, seconds) {
+  const next = path.findIndex(([time]) => time >= seconds);
+  if (next <= 0) return path[next === 0 ? 0 : path.length - 1].slice(1);
+  const [fromTime, ...from] = path[next - 1];
+  const [toTime, ...to] = path[next];
+  const share = (seconds - fromTime) / (toTime - fromTime || 1);
+  return from.map((value, axis) => value + (to[axis] - value) * share);
+}
+
+/** Bank the pizza the way it is curving, whichever way it was thrown. */
+function tiltAt(path, seconds) {
+  const flightSeconds = path.at(-1)[0];
+  const window = flightSeconds / 5;
+  const middle = clamp(seconds, window, flightSeconds - window);
+  const rightAt = (time) => positionAt(path, time)[1];
+  const curve =
+    (rightAt(middle - window) - 2 * rightAt(middle) + rightAt(middle + window)) /
+    window ** 2;
+  if (Math.abs(curve) < 2) return "flat";
+  return curve < 0 ? "left" : "right";
+}
+
+function clamp(value, low, high) {
+  return Math.min(high, Math.max(low, value));
+}

@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#101812">
     <title>Hyzeroni | CTPizza Challenge</title>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/ui/leaderboard/leaderboard.css">
+    <link rel="stylesheet" href="/ui/scene/scene.css">
     <script src="/socket.io/socket.io.js" defer></script>
     <script type="module" src="/app.js"></script>
   </head>
@@ -100,7 +102,10 @@
             </div>
           </div>
           <div class="behemoth-artwork">
-            <img id="behemoth-image" src="/images/behemoth/sleeping.png" alt="Sleeping Behemoth">
+            <div class="behemoth-scene">
+              <img id="behemoth-image" src="/images/behemoth/sleeping.png" alt="Sleeping Behemoth">
+              <canvas id="scene-effects" aria-hidden="true"></canvas>
+            </div>
           </div>
           <div class="behemoth-stats">
             <span>Basket <strong id="basket-distance-from-tee">150 ft</strong></span>
@@ -111,16 +116,13 @@
           <p id="game-message" class="game-message" aria-live="polite">Waiting for the first throw.</p>
         </article>
         <div class="scoreboard-column">
-          <section class="leaderboard panel" aria-labelledby="leaderboard-title">
-            <div class="section-heading">
-              <div>
-                <p class="eyebrow">SCOREBOARD</p>
-                <h2 id="leaderboard-title">Leaderboard</h2>
-              </div>
+          <section class="leaderboard" aria-labelledby="leaderboard-title">
+            <div class="lb-header">
+              <h2 id="leaderboard-title"><img src="/ui/leaderboard/title.png" width="258" height="31" alt="Leaderboard"></h2>
+              <p>Closest to the pin</p>
             </div>
-            <ol id="leaderboard-list" class="leaderboard-list">
-              <li class="leaderboard-empty">No throws recorded yet.</li>
-            </ol>
+            <div id="latest-throw" class="lb-latest"></div>
+            <ol id="leaderboard-list" class="leaderboard-list"></ol>
           </section>
           <section class="recorded-results telemetry" aria-labelledby="results-title">
             <div class="section-heading">

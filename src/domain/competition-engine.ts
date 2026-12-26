@@ -7,6 +7,7 @@ import type {
   CommunityImpact,
   CompetitionId,
   DistanceFeet,
+  FlightPoint,
   HyzeroniThrow,
   LeaderboardEntry,
   Player,
@@ -43,6 +44,7 @@ export class CompetitionEngine {
     this.options = options;
     this.behemoth = options.behemoth ?? new BehemothEngine();
     this.classifier = options.classifier ?? new ThrowClassifier();
+    this.restoreBehemoth();
   }
 
   subscribe(listener: GameEventListener): () => void {
@@ -97,6 +99,7 @@ export class CompetitionEngine {
     playerId: PlayerId,
     distanceToBasket: DistanceFeet,
     techDiscTelemetry?: HyzeroniThrow,
+    flightPath?: readonly FlightPoint[],
   ): Throw {
     const player = this.getPlayer(playerId);
     if (!player) {
@@ -123,6 +126,7 @@ export class CompetitionEngine {
       competitiveScore: { distanceToPin: distanceToBasket },
       communityImpact,
       ...(techDiscTelemetry ? { techDiscTelemetry } : {}),
+      ...(flightPath ? { flightPath } : {}),
     };
     const previousStage = this.behemoth.getCurrentStage();
 
@@ -265,6 +269,31 @@ export class CompetitionEngine {
     });
 
     return entries;
+  }
+
+  /** Replay throws already in the repository so hunger matches them. */
+  private restoreBehemoth(): void {
+    const throwerById = new Map<ThrowId, PlayerId>();
+    for (const player of this.getPlayers()) {
+      for (const throwRecord of player.throwSlots) {
+        if (throwRecord) throwerById.set(throwRecord.id, player.id);
+      }
+    }
+
+    const deliveriesByPlayer = new Map<PlayerId, number>();
+    for (const throwRecord of this.getThrows()) {
+      const playerId = throwerById.get(throwRecord.id);
+      if (!playerId) continue;
+      const zone = this.classifier.classify(
+        throwRecord.competitiveScore.distanceToPin,
+      );
+      this.applyBehemothImpact(playerId, zone);
+      if (zone === "SWAMP") continue;
+
+      const deliveries = (deliveriesByPlayer.get(playerId) ?? 0) + 1;
+      deliveriesByPlayer.set(playerId, deliveries);
+      if (deliveries === 3) this.behemoth.triggerPizzaParty(playerId);
+    }
   }
 
   private applyBehemothImpact(playerId: PlayerId, zone: ThrowZone): void {

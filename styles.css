@@ -531,30 +531,6 @@ footer a:hover {
   list-style: none;
 }
 
-.leaderboard-list li {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 10px;
-  border-top: 1px solid var(--line);
-  padding-top: 9px;
-  font-size: 13px;
-}
-
-.leaderboard-rank,
-.leaderboard-distance {
-  font-family: "DM Mono", monospace;
-}
-
-.leaderboard-rank,
-.leaderboard-empty {
-  color: var(--muted);
-}
-
-.leaderboard-distance {
-  color: var(--green);
-}
-
 .result-impact {
   margin: 17px 0 0;
   color: var(--muted);
