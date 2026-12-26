@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101812">
+    <meta name="theme-color" content="#a81e24">
+    <link rel="icon" type="image/png" href="/ui/game/icon.png">
     <title>Hyzeroni | CTPizza Challenge</title>
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/ui/game/game.css">
@@ -15,6 +16,19 @@
   <body>
     <main>
       <section class="game" aria-label="Hyzeroni game">
+        <header class="marquee">
+          <dl class="marquee-scores">
+            <div class="marquee-top-shot"><dt>Top shot</dt><dd><span id="top-shot">None yet</span> <span id="top-shot-player" class="marquee-player"></span></dd></div>
+          </dl>
+          <img class="marquee-logo" src="/ui/game/logo-marquee.png" width="252" height="94" alt="Hyzeroni">
+          <dl class="marquee-scores">
+            <div><dt>Delivered</dt><dd id="delivery-count">0</dd></div>
+            <div><dt>Eaten</dt><dd id="pizzas-fed">0</dd></div>
+            <div><dt>Hunger</dt><dd id="hunger-score">0</dd></div>
+            <div><dt>Basket</dt><dd id="basket-distance-from-tee">150 ft</dd></div>
+          </dl>
+        </header>
+
         <section class="game-join" aria-label="Player">
           <form id="connection-form">
             <span id="connection-indicator" class="indicator" aria-hidden="true"></span>
@@ -60,12 +74,6 @@
         <section class="game-log" aria-labelledby="throw-log-title">
           <div class="game-log-bar">
             <h2 id="throw-log-title">Recorded throws <span id="throw-count" class="game-log-count">0</span></h2>
-            <dl class="game-stats">
-              <div><dt>Basket</dt><dd id="basket-distance-from-tee">150 ft</dd></div>
-              <div><dt>Hunger</dt><dd id="hunger-score">0</dd></div>
-              <div><dt>Fed</dt><dd id="pizzas-fed">0</dd></div>
-              <div><dt>Deliveries</dt><dd id="delivery-count">0</dd></div>
-            </dl>
             <div class="game-tools">
               <div class="stage-demo-controls" role="group" aria-label="Behemoth size preview controls">
                 <button id="behemoth-decrease-button" class="button-quiet" type="button" title="Show smaller Behemoth" aria-label="Show smaller Behemoth">−</button>
@@ -82,7 +90,7 @@
 
       <div id="story" class="shell">
         <header class="masthead">
-          <p class="eyebrow">HYZERONI · CTPIZZA CHALLENGE</p>
+          <img class="masthead-logo" src="/ui/game/logo.png" width="351" height="140" alt="Hyzeroni CTPizza Challenge">
           <h1>Deliver pizzas.<br><span>Fight back the Behemoth.</span></h1>
           <p class="intro">Deliver pizzas to the Parked Rangers and fight back the swamp monster.</p>
         </header>

@@ -1,4 +1,4 @@
-/* The whole game in one pane that fills the screen. */
+/* The whole game in one pane: an arcade cabinet in a pizza parlor. */
 @font-face {
   font-family: "Jersey 15";
   font-display: swap;
@@ -12,12 +12,21 @@
   --well: #3a1226;
   --row: #2b0f20;
   --frame: 24px;
-  --log: 116px;
+  --log: 114px;
+  --pad: 10px;
+  --marquee: clamp(64px, 11svh, 118px);
+  --tomato: #a81e24;
+  --cream: #fff4d8;
+  --check:
+    repeating-conic-gradient(var(--tomato) 0 25%, var(--cream) 0 50%) 0 0 /
+    16px 16px;
   display: grid;
   gap: 12px;
   min-height: 100svh;
+  padding-inline: var(--pad);
   border: var(--frame) solid transparent;
-  border-image: url("../leaderboard/frame.png") 16 fill / var(--frame) / 0 round;
+  border-image: url("frame-a.png") 16 fill / var(--frame) / 0 round;
+  animation: game-bulbs 1.4s steps(1) infinite;
   color: var(--ink);
   font: 400 20px/1.25 "Jersey 15", "DM Mono", monospace;
   letter-spacing: 0;
@@ -25,6 +34,86 @@
 
 .game > * {
   min-width: 0;
+}
+
+@keyframes game-bulbs {
+  50% {
+    border-image-source: url("frame-b.png");
+  }
+}
+
+/* Lit sign: sunburst behind the logo, tablecloth check along the foot. */
+.marquee {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  margin-inline: calc(-1 * var(--pad));
+  border-bottom: 16px solid transparent;
+  padding: 0 20px;
+  background: repeating-conic-gradient(
+      from 5deg,
+      #c42a24 0 10deg,
+      var(--tomato) 0 20deg
+    )
+    padding-box;
+}
+
+.marquee::after {
+  position: absolute;
+  right: 0;
+  bottom: -16px;
+  left: 0;
+  height: 16px;
+  background: var(--check);
+  content: "";
+}
+
+.marquee-logo {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: calc(var(--marquee) + 14px);
+  margin-block: -14px -16px;
+  image-rendering: pixelated;
+}
+
+.marquee-scores {
+  display: flex;
+  gap: 4px clamp(14px, 2vw, 36px);
+  min-width: 0;
+}
+
+.marquee-scores:last-child {
+  justify-content: flex-end;
+}
+
+.marquee-scores div {
+  min-width: 0;
+}
+
+.marquee-scores dt {
+  color: var(--cream);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.marquee-scores dd {
+  overflow: hidden;
+  color: var(--gold);
+  font-size: 32px;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  text-shadow: 0 3px 0 #540e16;
+  white-space: nowrap;
+}
+
+.marquee-player {
+  margin-left: 6px;
+  color: var(--cream);
+  font-size: 22px;
 }
 
 .game h2,
@@ -51,6 +140,21 @@
   background: #ffc02c;
   color: #2a0d16;
   font: 400 21px/1 "Jersey 15", "DM Mono", monospace;
+}
+
+/* Chunky arcade keys that press down. */
+.game-join button,
+.game .button-quiet,
+.throw-card-action {
+  box-shadow:
+    inset 0 -4px 0 rgb(42 13 22 / 35%),
+    inset 0 3px 0 rgb(255 255 255 / 30%);
+}
+
+.game-join button:active:not(:disabled),
+.game .button-quiet:active:not(:disabled),
+.throw-card-action:active {
+  box-shadow: inset 0 4px 0 rgb(42 13 22 / 35%);
 }
 
 .game button:hover:not(:disabled) {
@@ -275,37 +379,37 @@
 }
 
 /* Recorded throws */
+/* The cabinet's control panel, matching the marquee. */
 .game-log {
+  position: relative;
   display: grid;
   align-content: start;
-  gap: 8px;
+  gap: 6px 16px;
+  margin-inline: calc(-1 * var(--pad));
+  padding: 26px var(--pad) 0;
+  background: var(--tomato);
+}
+
+.game-log::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 16px;
+  background: var(--check);
+  content: "";
 }
 
 .game-log-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 24px;
+  gap: 6px 16px;
 }
 
 .game-log-count {
   margin-left: 6px;
   color: var(--gold);
-}
-
-.game-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
-}
-
-.game-stats div {
-  display: flex;
-  gap: 6px;
-}
-
-.game-stats dt {
-  color: var(--dim);
 }
 
 .game-tools {
@@ -330,19 +434,29 @@
   padding: 0;
 }
 
+/* Steel order rail with the tickets tucked under it. */
 .throw-log {
   position: relative;
   display: flex;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
   overflow-x: auto;
-  padding: 0 0 6px;
+  padding: 6px 8px 4px;
+  background: linear-gradient(
+      #6d7480 0 2px,
+      #dfe5ea 0 5px,
+      #a3abb5 0 9px,
+      #4b515c 0 12px,
+      #0000 0
+    )
+    local;
   list-style: none;
 }
 
 .throw-log,
 .leaderboard-list {
-  scrollbar-color: #6fa80f var(--row);
+  scrollbar-color: #ffc02c #0000;
   scrollbar-width: thin;
 }
 
@@ -352,24 +466,38 @@
 
 .throw-log-empty {
   align-self: center;
-  min-height: 60px;
-  padding-top: 14px;
-  color: var(--dim);
+  min-height: 66px;
+  padding-top: 24px;
+  color: var(--cream);
 }
 
 .game .throw-chip {
+  position: relative;
   display: grid;
-  grid-template-columns: 24px auto;
+  grid-template-columns: 24px 1fr auto;
   align-content: center;
   align-items: center;
-  gap: 2px 8px;
-  width: 146px;
-  height: 60px;
-  border-bottom: 4px solid #4c8a1a;
-  padding: 4px 10px;
-  background: var(--row);
-  color: var(--ink);
+  gap: 1px 7px;
+  width: 158px;
+  height: 66px;
+  border-left: 6px solid #4c8a1a;
+  padding: 4px 9px 9px 7px;
+  background: var(--cream);
+  color: #3a1226;
   text-align: left;
+}
+
+/* Torn edge. */
+.throw-chip::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: -6px;
+  height: 6px;
+  background:
+    linear-gradient(45deg, var(--tomato) 4px, #0000 0) 0 0 / 8px 6px,
+    linear-gradient(-45deg, var(--tomato) 4px, #0000 0) 0 0 / 8px 6px;
+  content: "";
 }
 
 .game .throw-chip[data-zone="parked"] {
@@ -385,16 +513,35 @@
 }
 
 .game .throw-chip:hover:not([aria-pressed="true"]) {
-  background: #46192f;
+  background: #fff;
 }
 
 .game .throw-chip[aria-pressed="true"],
 .game .throw-chip[aria-pressed="true"]:hover {
-  background: #6e3512;
+  background: #ffc02c;
+}
+
+.game .throw-chip:focus-visible {
+  outline-color: #2c7cd2;
+  outline-offset: -4px;
 }
 
 .throw-chip .lb-distance {
+  color: #a81e24;
   font-size: 25px;
+}
+
+.throw-chip[aria-pressed="true"] .lb-distance {
+  color: #7a1420;
+}
+
+.throw-chip-number {
+  color: #7a5060;
+  font-size: 16px;
+}
+
+.throw-chip[aria-pressed="true"] .throw-chip-number {
+  color: #3a1226;
 }
 
 .throw-chip-name {
@@ -412,13 +559,14 @@
 }
 
 /* Side by side: the pane is exactly one screen and only its lists scroll. */
-@media (min-width: 1000px) {
+@media (min-width: 1100px) {
   .game {
     --scene: min(
-      100svh - 2 * var(--frame) - var(--log) - 12px,
+      100svh - 2 * var(--frame) - var(--marquee) - var(--log) - 24px,
       58vw - 2 * var(--frame)
     );
     grid-template:
+      "marquee marquee" var(--marquee)
       "scene join" auto
       "scene throw" auto
       "scene board" minmax(0, 1fr)
@@ -427,6 +575,10 @@
     gap: 12px 20px;
     height: 100svh;
     min-height: 480px;
+  }
+
+  .marquee {
+    grid-area: marquee;
   }
 
   .game-join {
@@ -448,11 +600,24 @@
 
   .game-log {
     grid-area: log;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .game-log-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 4px;
+  }
+
+  .game-tools {
+    flex-wrap: nowrap;
+    margin-left: 0;
   }
 }
 
 /* Short laptop screens: give the standings the room. */
-@media (min-width: 1000px) and (max-height: 820px) {
+@media (min-width: 1100px) and (max-height: 820px) {
   .game {
     --frame: 16px;
     gap: 8px 16px;
@@ -471,7 +636,22 @@
   }
 }
 
-@media (max-width: 999px) {
+@media (max-width: 1099px) {
+  .marquee {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 4px;
+    padding-bottom: 8px;
+  }
+
+  .marquee-logo {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    width: min(100%, 502px);
+    height: auto;
+    margin-block: 4px 0;
+  }
+
   .game-scene {
     width: min(100%, 80svh);
     margin-inline: auto;
@@ -479,6 +659,19 @@
 }
 
 @media (max-width: 560px) {
+  .marquee {
+    grid-template-columns: 1fr;
+    padding-inline: 12px;
+  }
+
+  .marquee-scores:last-child {
+    justify-content: space-between;
+  }
+
+  .marquee-scores dd {
+    font-size: 26px;
+  }
+
   .game {
     --frame: 16px;
   }
@@ -507,6 +700,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .game,
   .game * {
     animation: none !important;
   }
