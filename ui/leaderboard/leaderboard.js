@@ -1,60 +1,28 @@
-// In-game leaderboard. Rendering only: ranks, distances and zones all come
+// In-game standings. Rendering only: ranks, distances and zones all come
 // from the server (LeaderboardEntry and Throw in src/domain/models.ts).
 
-const ZONES = {
-  parked: { label: "Parked", delivered: true },
-  "circle-1": { label: "Circle 1", delivered: true },
-  "circle-2": { label: "Circle 2", delivered: true },
-  fairway: { label: "Fairway", delivered: false },
-  swamp: { label: "Swamp", delivered: false },
-};
-
-const TELEMETRY = [
-  ["Speed", "speedMph", "mph"],
-  ["Spin", "spinRpm", "rpm"],
-  ["Wobble", "wobble", "°"],
-  ["Hyzer", "hyzerAngle", "°"],
-  ["Nose", "noseAngle", "°"],
-  ["Launch", "launchAngle", "°"],
-];
+import {
+  distanceParts,
+  element,
+  isDelivered,
+  renderZone,
+  revealIn,
+  throwIcon,
+} from "../game/throws.js";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-export function createLeaderboard({ list, latest, onRetry }) {
+export function createLeaderboard({ list, onSelect }) {
   const rows = new Map();
-  const throwsByPlayer = new Map();
   let entries = [];
-  let latestScored = null;
+  let recordedThrows = [];
+  let selectedPlayerId;
   let throwingPlayerId = null;
 
-  const card = buildLatestCard(latest, onRetry);
-
-  /** Replace everything from a GET /api/game snapshot. */
-  function setGame(state) {
-    throwsByPlayer.clear();
-    for (const { playerId, throwRecord } of state.recordedThrows) {
-      addThrow(playerId, throwRecord);
-    }
-    setEntries(state.leaderboard);
-
-    const last = state.recordedThrows.at(-1);
-    if (!last) {
-      latestScored = null;
-      if (card.state === "scored") showWaiting();
-    } else if (card.state === "waiting") {
-      showScored(last.playerId, last.throwRecord);
-    }
-  }
-
-  /** Record a THROW_RECEIVED event before its LEADERBOARD_UPDATED arrives. */
-  function addThrow(playerId, throwRecord) {
-    const throws = throwsByPlayer.get(playerId) ?? [];
-    if (throws.some(({ id }) => id === throwRecord.id)) return;
-    throwsByPlayer.set(playerId, [...throws, throwRecord]);
-  }
-
-  function setEntries(nextEntries) {
+  function render(nextEntries, nextThrows, nextSelectedPlayerId) {
     entries = nextEntries;
+    recordedThrows = nextThrows;
+    selectedPlayerId = nextSelectedPlayerId;
     const before = new Map(
       [...rows].map(([id, row]) => [id, row.item.getBoundingClientRect().top]),
     );
@@ -67,15 +35,16 @@ export function createLeaderboard({ list, latest, onRetry }) {
     }
     list.querySelector(".lb-empty")?.remove();
     if (entries.length === 0) {
-      const empty = element("li", "lb-empty", "No players yet. Step up to the tee.");
-      list.append(empty);
+      list.append(
+        element("li", "lb-empty", "No players yet. Step up to the tee."),
+      );
       return;
     }
 
     entries.forEach((entry, index) => {
       let row = rows.get(entry.playerId);
       if (!row) {
-        row = buildRow();
+        row = buildRow(() => onSelect(entry.playerId));
         rows.set(entry.playerId, row);
       }
       renderRow(row, entry);
@@ -84,7 +53,6 @@ export function createLeaderboard({ list, latest, onRetry }) {
       }
     });
     slideRows(before);
-    if (card.state === "scored") renderStanding();
   }
 
   function setThrowing(playerId) {
@@ -94,17 +62,23 @@ export function createLeaderboard({ list, latest, onRetry }) {
   }
 
   function renderRow(row, entry) {
-    const throws = throwsByPlayer.get(entry.playerId) ?? [];
+    const throws = recordedThrows
+      .filter(({ playerId }) => playerId === entry.playerId)
+      .map(({ throwRecord }) => throwRecord);
     const best = throws.find(({ id }) => id === entry.bestThrowId);
     const hasScore = entry.bestDistanceToPin !== null;
-    const deliveries = throws.filter(isDelivered).length;
     const isThrowing = entry.playerId === throwingPlayerId;
+    const isSelected = entry.playerId === selectedPlayerId;
 
     row.item.dataset.rank = hasScore ? entry.rank : "";
     row.item.classList.toggle("is-throwing", isThrowing);
+    row.item.classList.toggle("is-selected", isSelected);
     row.name.textContent = entry.playerName;
+    row.name.disabled = !hasScore;
+    row.name.title = hasScore ? "Replay best throw" : "";
+    row.name.setAttribute("aria-pressed", String(isSelected));
     row.throwing.hidden = !isThrowing;
-    row.party.hidden = deliveries < 3;
+    row.party.hidden = throws.filter(isDelivered).length < 3;
 
     renderRank(row.rank, hasScore ? entry.rank : null);
     renderZone(row.zone, best?.communityImpact.landingZone);
@@ -132,72 +106,20 @@ export function createLeaderboard({ list, latest, onRetry }) {
     }
   }
 
-  function showWaiting() {
-    card.set("waiting", "Latest throw", "Waiting for a throw");
-  }
-
-  /** Telemetry has arrived and the server is simulating the flight. */
-  function showSimulating(telemetry) {
-    card.set("simulating", "Throw in the air", "Simulating flight…");
-    card.setTelemetry(telemetry);
-  }
-
-  function showLowSpeed(telemetry) {
-    card.set("low-speed", "Not scored", "Under 10 mph. Throw again.");
-    card.setTelemetry(telemetry);
-  }
-
-  function showError(message, canRetry) {
-    card.set("error", "Not scored", message);
-    card.retry.hidden = !canRetry;
-  }
-
-  function showRetrying() {
-    card.set("simulating", "Throw in the air", "Retrying simulation…");
-  }
-
-  function showScored(playerId, throwRecord) {
-    latestScored = { playerId, throwRecord };
-    card.set("scored", "Latest throw", "");
-    card.distance.replaceChildren(
-      ...distanceParts(throwRecord.competitiveScore.distanceToPin),
-    );
-    renderZone(card.zone, throwRecord.communityImpact.landingZone);
-    card.setTelemetry(throwRecord.techDiscTelemetry);
-    renderStanding();
-  }
-
-  /** Say what the latest throw did to its player's position. */
-  function renderStanding() {
-    if (!latestScored) return;
-    const entry = entries.find(
-      ({ playerId }) => playerId === latestScored.playerId,
-    );
-    if (!entry) return;
-    card.title.textContent = entry.playerName;
-    const isBest = entry.bestThrowId === latestScored.throwRecord.id;
-    const place = `${isTied(entry) ? "tied for " : ""}${ordinal(entry.rank)} place`;
-    card.message.textContent = isBest
-      ? entry.rank === 1 && !isTied(entry)
-        ? "In the lead!"
-        : `Personal best, ${place}`
-      : entry.bestDistanceToPin === null
-        ? ""
-        : `Best is still ${formatFeet(entry.bestDistanceToPin)} ft, ${place}`;
+  function reveal(playerId) {
+    const row = rows.get(playerId);
+    if (row) revealIn(list, row.item);
   }
 
   /** Flash and reveal the row for a throw that was just scored. */
   function celebrate(playerId) {
     const item = rows.get(playerId)?.item;
     if (!item) return;
-    // Scroll only the list, never the page.
-    const top = item.offsetTop - list.offsetTop;
-    if (top < list.scrollTop) list.scrollTop = top;
-    const overflow = top + item.offsetHeight - list.clientHeight;
-    if (overflow > list.scrollTop) list.scrollTop = overflow;
     item.classList.remove("is-new");
     void item.offsetWidth;
     item.classList.add("is-new");
+    // Wait for the new standings, which arrive right behind the throw.
+    setTimeout(() => reveal(playerId), 100);
   }
 
   function renderRank(container, rank) {
@@ -213,33 +135,17 @@ export function createLeaderboard({ list, latest, onRetry }) {
     }
   }
 
-  function isTied(entry) {
-    return entries.some(
-      (other) => other.playerId !== entry.playerId && other.rank === entry.rank,
-    );
-  }
-
-  showWaiting();
-  return {
-    setGame,
-    setEntries,
-    setThrowing,
-    addThrow,
-    showSimulating,
-    showLowSpeed,
-    showError,
-    showRetrying,
-    showScored,
-    showWaiting,
-    celebrate,
-  };
+  return { render, setThrowing, reveal, celebrate };
 }
 
-function buildRow() {
+function buildRow(onClick) {
   const item = element("li", "lb-row");
   const rank = element("span", "lb-rank");
   const player = element("div", "lb-player");
-  const name = element("strong", "lb-name");
+  // The button's ::after covers the whole row.
+  const name = element("button", "lb-name");
+  name.type = "button";
+  name.addEventListener("click", onClick);
   const detail = element("div", "lb-detail");
   const pips = element("span", "lb-pips");
   pips.setAttribute("role", "img");
@@ -253,109 +159,13 @@ function buildRow() {
   return { item, rank, name, pips, zone, throwing, party, distance };
 }
 
-function buildLatestCard(root, onRetry) {
-  const title = element("strong", "lb-latest-title");
-  const message = element("span", "lb-latest-message");
-  const heading = element("div", "lb-latest-heading");
-  heading.append(title, message);
-  const distance = element("span", "lb-distance");
-  const zone = element("span", "lb-zone");
-  const result = element("div", "lb-latest-result");
-  result.append(distance, zone);
-  const retry = element("button", "lb-retry", "Retry scoring");
-  retry.type = "button";
-  retry.addEventListener("click", onRetry);
-  const telemetry = element("dl", "lb-telemetry");
-  const values = TELEMETRY.map(([label, key, unit]) => {
-    const value = element("dd");
-    const pair = element("div");
-    pair.append(element("dt", "", label), value);
-    telemetry.append(pair);
-    return { key, unit, value };
-  });
-  root.replaceChildren(heading, result, retry, telemetry);
-
-  const card = {
-    state: "",
-    title,
-    message,
-    distance,
-    zone,
-    retry,
-    set(state, titleText, messageText) {
-      card.state = state;
-      root.dataset.state = state;
-      title.textContent = titleText;
-      message.textContent = messageText;
-      result.hidden = state !== "scored";
-      retry.hidden = true;
-      telemetry.hidden = state === "waiting";
-    },
-    setTelemetry(reading) {
-      telemetry.hidden = !reading;
-      for (const { key, unit, value } of values) {
-        const number = reading?.[key];
-        value.textContent = Number.isFinite(number)
-          ? `${key === "spinRpm" ? Math.round(number) : number.toFixed(1)}${unit === "°" ? "" : " "}${unit}`
-          : "—";
-      }
-    },
-  };
-  return card;
-}
-
-function renderZone(container, landingZone) {
-  container.hidden = !landingZone;
-  if (!landingZone) return;
-  container.dataset.zone = landingZone;
-  container.textContent = ZONES[landingZone]?.label ?? landingZone;
-}
-
 function renderPips(container, throws, limit) {
-  const pips = Array.from({ length: limit }, (_, index) => {
-    const throwRecord = throws[index];
-    const image = document.createElement("img");
-    const kind = !throwRecord
-      ? "open"
-      : isDelivered(throwRecord)
-        ? "pizza"
-        : "splash";
-    image.src = `/ui/leaderboard/${kind}.png`;
-    image.alt = "";
-    return image;
-  });
-  container.replaceChildren(...pips);
+  container.replaceChildren(
+    ...Array.from({ length: limit }, (_, index) => throwIcon(throws[index])),
+  );
   const delivered = throws.filter(isDelivered).length;
   container.setAttribute(
     "aria-label",
     `${throws.length} of ${limit} throws taken, ${delivered} delivered`,
   );
-}
-
-function isDelivered(throwRecord) {
-  return ZONES[throwRecord.communityImpact.landingZone]?.delivered ?? false;
-}
-
-function distanceParts(feet) {
-  return [formatFeet(feet), element("small", "", "ft")];
-}
-
-function formatFeet(feet) {
-  return feet.toFixed(1);
-}
-
-function ordinal(number) {
-  const lastTwo = number % 100;
-  const suffix =
-    lastTwo >= 11 && lastTwo <= 13
-      ? "th"
-      : ({ 1: "st", 2: "nd", 3: "rd" }[number % 10] ?? "th");
-  return `${number}${suffix}`;
-}
-
-function element(tag, className = "", text = "") {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
 }

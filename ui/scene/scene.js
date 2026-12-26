@@ -64,6 +64,7 @@ export function createScene(canvas) {
   let shownFill = gauge.fill;
   let drawEffect = null;
   let queue = Promise.resolve();
+  let replay = null;
 
   /** Run after every effect already waiting. */
   function enqueue(task) {
@@ -71,14 +72,17 @@ export function createScene(canvas) {
     return queue;
   }
 
-  /** Draw an effect until its time is up. Hidden pages skip straight past. */
-  function play(durationMs, draw) {
+  /**
+   * Draw an effect until its time is up or `isStopped` says so.
+   * Hidden pages skip straight past.
+   */
+  function play(durationMs, draw, isStopped = () => false) {
     if (document.hidden) return Promise.resolve();
     return new Promise((resolve) => {
       const startedAt = performance.now();
       drawEffect = () => {
         const elapsed = performance.now() - startedAt;
-        if (elapsed < durationMs && !document.hidden) {
+        if (elapsed < durationMs && !document.hidden && !isStopped()) {
           draw(elapsed);
           return;
         }
@@ -155,22 +159,47 @@ export function createScene(canvas) {
 
   /** Fly a scored throw. Resolves when it lands. */
   function flyThrow(throwRecord, getStage) {
+    stopReplay();
     return enqueue(async () => {
-      const path = throwRecord.flightPath;
-      if (!path?.length) return;
-      const project = createProjection(BASKET_BY_STAGE[getStage()]);
-      if (!reducedMotion.matches && path.length > 1) {
-        await playFlight(path, project);
-      }
+      const land = await playFlight(throwRecord, getStage());
       // Mark the spot without holding up the score.
-      const [, forward, right] = path.at(-1);
-      const [x, y] = project(forward, right, 0);
-      const spot = [clamp(x, 24, SIZE - 24), clamp(y, 150, SIZE - 30)];
-      void enqueue(() => playLanding(throwRecord, spot));
+      void enqueue(land);
     });
   }
 
-  function playFlight(path, project) {
+  /** Fly a recorded throw again. A live throw or another replay cuts in. */
+  function replayThrow(throwRecord, getStage) {
+    stopReplay();
+    const current = { stopped: false };
+    replay = current;
+    const isStopped = () => current.stopped;
+    return enqueue(async () => {
+      if (isStopped()) return;
+      const land = await playFlight(throwRecord, getStage(), isStopped);
+      await land();
+    });
+  }
+
+  function stopReplay() {
+    if (replay) replay.stopped = true;
+    replay = null;
+  }
+
+  /** Resolves when the pizza is down, with the landing effect to play next. */
+  async function playFlight(throwRecord, stage, isStopped) {
+    const path = throwRecord.flightPath;
+    if (!path?.length) return () => {};
+    const project = createProjection(BASKET_BY_STAGE[stage]);
+    if (!reducedMotion.matches && path.length > 1) {
+      await animateFlight(path, project, isStopped);
+    }
+    const [, forward, right] = path.at(-1);
+    const [x, y] = project(forward, right, 0);
+    const spot = [clamp(x, 24, SIZE - 24), clamp(y, 150, SIZE - 30)];
+    return () => playLanding(throwRecord, spot, isStopped);
+  }
+
+  function animateFlight(path, project, isStopped) {
     const flightSeconds = path.at(-1)[0];
     const duration = clamp(flightSeconds * 600, 1200, 2400);
     const steam = [];
@@ -200,10 +229,10 @@ export function createScene(canvas) {
         size,
         size,
       );
-    });
+    }, isStopped);
   }
 
-  function playLanding(throwRecord, [x, y]) {
+  function playLanding(throwRecord, [x, y], isStopped) {
     const zone = throwRecord.communityImpact.landingZone;
     if (!(zone in PIN_ROW)) {
       return play(reducedMotion.matches ? 900 : 800, (elapsed) => {
@@ -211,14 +240,14 @@ export function createScene(canvas) {
           ? 4
           : Math.min(11, Math.floor((elapsed / 1000) * EFFECT_FPS));
         sprite("splash", frame, x - 48, y - 60);
-      });
+      }, isStopped);
     }
     return play(1000, (elapsed) => {
       const frame = reducedMotion.matches
         ? 0
         : Math.floor((elapsed / 1000) * 16) % 16;
       sprite("landing-pin", PIN_ROW[zone] * 16 + frame, x - 40, y - 64);
-    });
+    }, isStopped);
   }
 
   /** Pizza box, "Delivered!" and the zone ribbon. */
@@ -271,6 +300,8 @@ export function createScene(canvas) {
     enqueue,
     setGauge,
     flyThrow,
+    replayThrow,
+    stopReplay,
     celebrateDelivery,
     celebratePizzaParty,
   };
