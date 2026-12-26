@@ -1,4 +1,5 @@
 import { createLeaderboard } from "/ui/leaderboard/leaderboard.js";
+import { createScene } from "/ui/scene/scene.js";
 
 const form = document.querySelector("#connection-form");
 const playerNameInput = document.querySelector("#player-name");
@@ -48,7 +49,13 @@ let serverTokenConfigured = false;
 let gameStateRequest;
 let refreshQueued = false;
 let liveBehemothStage = "Sleeping";
+let liveEffectiveHunger = 0;
 let previewStageIndex = null;
+let shownBehemothStage = "Sleeping";
+let gameEventQueue = Promise.resolve();
+let pendingGameEvents = 0;
+let refreshAfterEvents = false;
+const scene = createScene(document.querySelector("#scene-effects"));
 const leaderboard = createLeaderboard({
   list: document.querySelector("#leaderboard-list"),
   latest: document.querySelector("#latest-throw"),
@@ -135,7 +142,18 @@ socket.on("session:throw-limit", () => {
 });
 
 socket.on("game:event", (event) => {
-  handleGameEvent(event);
+  // One at a time: a throw's results wait until its pizza has landed.
+  pendingGameEvents += 1;
+  gameEventQueue = gameEventQueue
+    .then(() => handleGameEvent(event))
+    .catch((error) => console.error(error))
+    .then(() => {
+      pendingGameEvents -= 1;
+      if (pendingGameEvents === 0 && refreshAfterEvents) {
+        refreshAfterEvents = false;
+        void refreshGameState();
+      }
+    });
 });
 
 async function connect(event) {
@@ -272,7 +290,11 @@ async function refreshGameState() {
     return gameStateRequest;
   }
   gameStateRequest = requestJson("/api/game", { cache: "no-store" })
-    .then(renderGameState)
+    .then((state) => {
+      // A snapshot would give away a throw that is still in the air.
+      if (pendingGameEvents > 0) refreshAfterEvents = true;
+      else renderGameState(state);
+    })
     .catch((error) => setStatus(errorMessage(error), true))
     .finally(() => {
       gameStateRequest = undefined;
@@ -284,9 +306,13 @@ async function refreshGameState() {
   return gameStateRequest;
 }
 
-function handleGameEvent(event) {
+async function handleGameEvent(event) {
   switch (event.type) {
     case "THROW_RECEIVED":
+      if (event.throwRecord.techDiscTelemetry) {
+        leaderboard.showSimulating(event.throwRecord.techDiscTelemetry);
+      }
+      await scene.flyThrow(event.throwRecord, () => shownBehemothStage);
       leaderboard.addThrow(event.playerId, event.throwRecord);
       leaderboard.showScored(event.playerId, event.throwRecord);
       leaderboard.celebrate(event.playerId);
@@ -295,10 +321,12 @@ function handleGameEvent(event) {
       if (event.throwRecord.techDiscTelemetry?.id === latestTelemetry?.id) {
         pendingCount.textContent = "Scored";
         retryScoringButton.hidden = true;
-        setStatus("Throw scored automatically.");
+        // After a player's last throw, keep the prompt for the next player.
+        if (!completedPlayerId) setStatus("Throw scored automatically.");
       }
       break;
     case "PIZZA_DELIVERED":
+      void scene.celebrateDelivery(event.impact.landingZone);
       gameMessage.textContent = `${formatZone(event.zone)} delivery: ${formatHunger(event.impact.hungerDelta)}.`;
       gameMessage.classList.remove("error");
       void refreshGameState();
@@ -312,7 +340,9 @@ function handleGameEvent(event) {
       break;
     case "PIZZA_PARTY":
       gameMessage.textContent = `Pizza Party! ${event.playerId === activePlayerId ? "Your" : "A player's"} three deliveries weakened the Behemoth.`;
-      renderBehemothStage(event.behemothStage);
+      void scene.celebratePizzaParty(() =>
+        showBehemothStage(event.behemothStage),
+      );
       break;
     case "BEHEMOTH_STAGE_CHANGED":
       renderBehemothStage(event.currentStage);
@@ -327,7 +357,10 @@ function handleGameEvent(event) {
 }
 
 function renderGameState(state) {
-  renderBehemothStage(state.behemoth.stage);
+  renderBehemothStage(
+    state.behemoth.stage,
+    state.behemoth.effectiveHungerScore,
+  );
   basketDistance.textContent = `${state.basketDistanceFromTeeFeet} ft`;
   hungerScore.textContent = state.behemoth.hungerScore;
   pizzasFed.textContent = state.behemoth.pizzasFed;
@@ -336,11 +369,17 @@ function renderGameState(state) {
   renderThrows(state.recordedThrows);
 }
 
-function renderBehemothStage(stage) {
+/** Change the Behemoth once any effects already playing have finished. */
+function renderBehemothStage(stage, effectiveHunger) {
+  void scene.enqueue(() => showBehemothStage(stage, effectiveHunger));
+}
+
+function showBehemothStage(stage, effectiveHunger = null) {
   if (!BEHEMOTH_IMAGE_BY_STAGE[stage]) {
     throw new Error(`Unknown Behemoth stage: ${stage}`);
   }
   liveBehemothStage = stage;
+  liveEffectiveHunger = effectiveHunger;
   renderBehemothImage(
     previewStageIndex === null ? stage : BEHEMOTH_STAGES[previewStageIndex],
     previewStageIndex !== null,
@@ -353,6 +392,8 @@ function renderBehemothImage(stage, isPreview) {
     throw new Error(`Unknown Behemoth stage: ${stage}`);
   }
 
+  shownBehemothStage = stage;
+  scene.setGauge(stage, isPreview ? null : liveEffectiveHunger);
   behemothStage.textContent = stage;
   behemothImage.src = `/images/behemoth/${imageName}.png`;
   behemothImage.alt = `${stage} Behemoth`;

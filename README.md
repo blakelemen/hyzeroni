@@ -118,9 +118,12 @@ Simulation requires complete throw telemetry and disc flight numbers; if the
 API cannot produce a landing point, the UI reports the error and allows retry.
 The bearer token stays on the server for the session and is not saved.
 
-The current competition, sessions, and raw TechDisc responses use in-memory
-stores and are lost when the server restarts. The repository and response-store
-interfaces are intended to support persistent adapters.
+Players, throws, and standings are saved to `data/competition.json` after every
+throw and come back when the server restarts. To start a fresh competition, run
+`npm run new-game`; it keeps the last one in `data/` under a dated name. Set
+`HYZERONI_DATA_FILE` to save somewhere else. TechDisc sessions, tokens, and raw
+responses stay in memory only, so reconnect the TechDisc after a restart. A
+player who was partway through their throws keeps the ones already scored.
 
 ## Validation
 
