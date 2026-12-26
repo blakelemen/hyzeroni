@@ -99,6 +99,7 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
     response.sendFile(resolve(staticRoot, "styles.css"));
   });
   app.use("/images", express.static(resolve(staticRoot, "images")));
+  app.use("/ui", express.static(resolve(staticRoot, "ui")));
 
   app.get("/api/config", (_request, response) => {
     response.setHeader("Cache-Control", "no-store");

@@ -1,3 +1,5 @@
+import { createLeaderboard } from "/ui/leaderboard/leaderboard.js";
+
 const form = document.querySelector("#connection-form");
 const playerNameInput = document.querySelector("#player-name");
 const throwsPerPlayerInput = document.querySelector("#throws-per-player");
@@ -18,7 +20,6 @@ const throwCount = document.querySelector("#throw-count");
 const throwList = document.querySelector("#throw-list");
 const emptyState = document.querySelector("#empty-state");
 const gameMessage = document.querySelector("#game-message");
-const leaderboardList = document.querySelector("#leaderboard-list");
 const behemothStage = document.querySelector("#behemoth-stage");
 const behemothImage = document.querySelector("#behemoth-image");
 const behemothPreviewLabel = document.querySelector("#behemoth-preview-label");
@@ -48,7 +49,11 @@ let gameStateRequest;
 let refreshQueued = false;
 let liveBehemothStage = "Sleeping";
 let previewStageIndex = null;
-const throwsPerPlayerById = new Map();
+const leaderboard = createLeaderboard({
+  list: document.querySelector("#leaderboard-list"),
+  latest: document.querySelector("#latest-throw"),
+  onRetry: () => retryScoring(),
+});
 
 form.addEventListener("submit", connect);
 disconnectButton.addEventListener("click", () => void disconnect());
@@ -86,6 +91,8 @@ socket.on("session:telemetry", (telemetry) => {
   const message = isLowSpeed
     ? "Low-speed attempt received; it will not be scored."
     : "Telemetry received; simulating flight to the 150 ft basket…";
+  if (isLowSpeed) leaderboard.showLowSpeed(telemetry);
+  else leaderboard.showSimulating(telemetry);
   gameMessage.textContent = message;
   gameMessage.classList.remove("error");
   setStatus(
@@ -106,6 +113,9 @@ socket.on("session:error", ({ message }) => {
   } else if (latestTelemetry && activePlayerId) {
     pendingCount.textContent = "Scoring failed";
     retryScoringButton.hidden = false;
+    leaderboard.showError(message, true);
+  } else if (activePlayerId) {
+    leaderboard.showError(message, false);
   }
   gameMessage.textContent = message;
   gameMessage.classList.add("error");
@@ -227,6 +237,7 @@ function retryScoring() {
   if (!activePlayerId) return;
   retryScoringButton.disabled = true;
   pendingCount.textContent = "Retrying simulation…";
+  leaderboard.showRetrying();
   setStatus("Retrying the flight simulation…");
   socket.emit("session:subscribe", activePlayerId);
   setTimeout(() => {
@@ -276,6 +287,9 @@ async function refreshGameState() {
 function handleGameEvent(event) {
   switch (event.type) {
     case "THROW_RECEIVED":
+      leaderboard.addThrow(event.playerId, event.throwRecord);
+      leaderboard.showScored(event.playerId, event.throwRecord);
+      leaderboard.celebrate(event.playerId);
       gameMessage.textContent = `${event.throwRecord.competitiveScore.distanceToPin.toFixed(1)} ft — ${formatZone(event.zone)}.`;
       gameMessage.classList.remove("error");
       if (event.throwRecord.techDiscTelemetry?.id === latestTelemetry?.id) {
@@ -306,22 +320,19 @@ function handleGameEvent(event) {
       gameMessage.classList.remove("error");
       break;
     case "LEADERBOARD_UPDATED":
-      renderLeaderboard(event.entries);
+      leaderboard.setEntries(event.entries);
       void refreshGameState();
       break;
   }
 }
 
 function renderGameState(state) {
-  for (const player of state.players) {
-    throwsPerPlayerById.set(player.id, player.throwsPerPlayer);
-  }
   renderBehemothStage(state.behemoth.stage);
   basketDistance.textContent = `${state.basketDistanceFromTeeFeet} ft`;
   hungerScore.textContent = state.behemoth.hungerScore;
   pizzasFed.textContent = state.behemoth.pizzasFed;
   deliveryCount.textContent = state.behemoth.deliveries;
-  renderLeaderboard(state.leaderboard);
+  leaderboard.setGame(state);
   renderThrows(state.recordedThrows);
 }
 
@@ -367,36 +378,6 @@ function changePreviewStage(direction) {
 function resetBehemothPreview() {
   previewStageIndex = null;
   renderBehemothImage(liveBehemothStage, false);
-}
-
-function renderLeaderboard(entries) {
-  leaderboardList.replaceChildren();
-  if (entries.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "leaderboard-empty";
-    empty.textContent = "No players have joined yet.";
-    leaderboardList.append(empty);
-    return;
-  }
-
-  for (const entry of entries) {
-    const item = document.createElement("li");
-    const rank = document.createElement("span");
-    rank.className = "leaderboard-rank";
-    rank.textContent = `${entry.rank}.`;
-    const name = document.createElement("span");
-    const throwsPerPlayer =
-      entry.throwsPerPlayer ?? throwsPerPlayerById.get(entry.playerId) ?? 3;
-    name.textContent = `${entry.playerName} · ${entry.throwsTaken}/${throwsPerPlayer} throws`;
-    const best = document.createElement("span");
-    best.className = "leaderboard-distance";
-    best.textContent =
-      entry.bestDistanceToPin === null
-        ? "No throw"
-        : `${formatNumber(entry.bestDistanceToPin)} ft from basket`;
-    item.append(rank, name, best);
-    leaderboardList.append(item);
-  }
 }
 
 function renderThrows(entries) {
@@ -497,6 +478,7 @@ function strongText(text) {
 }
 
 function setSessionActive(active) {
+  leaderboard.setThrowing(active ? activePlayerId : null);
   connectionIndicator.classList.toggle("connected", active);
   playerNameInput.disabled = active;
   throwsPerPlayerInput.disabled = active;

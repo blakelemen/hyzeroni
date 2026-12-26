@@ -409,3 +409,25 @@ function waitForLeaderboardUpdate(
     socket.on("game:event", onGameEvent);
   });
 }
+
+test("serves the leaderboard module and artwork", async () => {
+  const server = createHyzeroniServer();
+  await new Promise<void>((resolve) => server.httpServer.listen(0, resolve));
+  const { port } = server.httpServer.address() as AddressInfo;
+  try {
+    for (const [file, type] of [
+      ["leaderboard.js", "javascript"],
+      ["leaderboard.css", "css"],
+      ["frame.png", "image/png"],
+    ]) {
+      const response = await fetch(
+        `http://127.0.0.1:${port}/ui/leaderboard/${file}`,
+      );
+      await response.arrayBuffer();
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("content-type") ?? "", new RegExp(type));
+    }
+  } finally {
+    await new Promise<void>((resolve) => server.io.close(() => resolve()));
+  }
+});

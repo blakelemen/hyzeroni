@@ -28,7 +28,7 @@ Environment: `TECHDISC_TOKEN` (optional) is a server-side TechDisc token. When i
 
 ## Architecture
 
-Layered TypeScript backend under `src/`, plus a plain-JS frontend at the repo root (`index.html`, `app.js`, `styles.css`, `images/`). The server serves those files directly, and `app.js` is untyped browser JS that talks to the server over REST and Socket.IO.
+Layered TypeScript backend under `src/`, plus a plain-JS frontend at the repo root (`index.html`, `app.js`, `styles.css`, `images/`, `ui/`). The server serves those files directly, and `app.js` is untyped browser JS that talks to the server over REST and Socket.IO.
 
 - **`src/domain/`**: pure game logic, no I/O.
   - `models.ts`: branded ID and unit types (`PlayerId`, `ThrowId`, `DistanceFeet` …). Cast with `as PlayerId` and similar at the boundaries.
@@ -44,5 +44,7 @@ Layered TypeScript backend under `src/`, plus a plain-JS frontend at the repo ro
 REST endpoints: `GET /api/config`, `GET /api/game` (full state snapshot), `POST /api/sessions` (first player plus token), `POST /api/sessions/:playerId/players` (next player on the same disc), `POST /api/sessions/:playerId/close`.
 
 The Behemoth stage controls in `app.js` (increase, decrease, reset) are a client-side preview only and never change server state.
+
+The in-game leaderboard lives in `ui/leaderboard/` (served at `/ui`): `leaderboard.js` exports `createLeaderboard`, which `app.js` feeds from `GET /api/game`, `game:event` and the `session:*` events. It only renders; ranks, zones and distances come from the server.
 
 Tests sit next to their sources as `*.test.ts` and use `node:test` with `node:assert/strict`. Inject fakes such as `TechDiscClient`; tests never make real network calls.
