@@ -211,7 +211,7 @@
   }
 }
 
-/* One line per player when height is tight. */
+/* Tighter rows on short screens. */
 @media (min-width: 1000px) and (max-height: 820px) {
   .lb-header {
     margin-bottom: 4px;
@@ -224,18 +224,15 @@
   }
 
   .lb-row {
-    padding-block: 5px;
+    padding-block: 4px;
   }
 
   .lb-player {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    gap: 1px;
   }
 
-  .lb-detail {
-    flex: 0 0 auto;
-    flex-wrap: nowrap;
+  .game .lb-name {
+    font-size: 23px;
   }
 
   .lb-distance {

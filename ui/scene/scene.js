@@ -4,6 +4,8 @@
 
 /** Drawing space. The artwork is exactly twice this size. */
 const SIZE = 384;
+/** Share of the trimmed height taken off the top (object-position). */
+const VIEW_Y = 0.3;
 const BASKET_FEET = 150;
 const MAX_HUNGER = 10;
 const STAGES = [
@@ -45,7 +47,7 @@ const SHEETS = {
 
 const PIN_ROW = { "circle-2": 0, "circle-1": 1, parked: 2 };
 const TILT_ROW = { left: 0, flat: 1, right: 2 };
-const GAUGE = { x: 64, y: 2, fillX: 88, fillY: 42, fps: 12 };
+const GAUGE = { fillX: 88, fillY: 42, fps: 12 };
 const EFFECT_FPS = 15;
 const FRAME_MS = 1000 / 30;
 /** Party frame hidden behind the flash, where the artwork is swapped. */
@@ -53,11 +55,15 @@ const PARTY_IMPACT_FRAME = 11;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-export function createScene(canvas) {
-  canvas.width = SIZE;
-  canvas.height = SIZE;
+export function createScene(canvas, gaugeCanvas) {
+  gaugeCanvas.width = SHEETS["gauge-back"].width;
+  gaugeCanvas.height = SHEETS["gauge-back"].height;
+  const gaugeContext = gaugeCanvas.getContext("2d");
   const context = canvas.getContext("2d");
-  context.imageSmoothingEnabled = false;
+  /** The part of the artwork on show, in drawing units. */
+  let view = { x: 0, y: 0, width: SIZE, height: SIZE };
+  fitView();
+  new ResizeObserver(fitView).observe(canvas);
   const images = loadSheets();
 
   let gauge = { stageIndex: 0, fill: gaugeFill(0) };
@@ -65,6 +71,29 @@ export function createScene(canvas) {
   let drawEffect = null;
   let queue = Promise.resolve();
   let replay = null;
+
+  /** Match the way the artwork covers its box, whatever the box's shape. */
+  function fitView() {
+    const { clientWidth, clientHeight } = canvas;
+    if (!clientWidth || !clientHeight) return;
+    const scale = Math.max(clientWidth, clientHeight) / SIZE;
+    const width = Math.round(clientWidth / scale);
+    const height = Math.round(clientHeight / scale);
+    view = {
+      x: Math.round((SIZE - width) / 2),
+      y: Math.round((SIZE - height) * VIEW_Y),
+      width,
+      height,
+    };
+    canvas.width = width;
+    canvas.height = height;
+    context.imageSmoothingEnabled = false;
+  }
+
+  /** Left edge that centres something in view. */
+  function centred(width) {
+    return view.x + (view.width - width) / 2;
+  }
 
   /** Run after every effect already waiting. */
   function enqueue(task) {
@@ -92,11 +121,11 @@ export function createScene(canvas) {
     });
   }
 
-  function sprite(name, frame, x, y, width, height) {
+  function sprite(name, frame, x, y, width, height, target = context) {
     const image = images[name];
     if (!image.naturalWidth) return;
     const sheet = SHEETS[name];
-    context.drawImage(
+    target.drawImage(
       image,
       (frame % sheet.columns) * sheet.width,
       Math.floor(frame / sheet.columns) * sheet.height,
@@ -115,27 +144,26 @@ export function createScene(canvas) {
       : Math.floor((now / 1000) * GAUGE.fps) % 16;
     const row = gauge.stageIndex * 16;
     shownFill += (gauge.fill - shownFill) * (reducedMotion.matches ? 1 : 0.12);
+    const draw = (name, index, x = 0, y = 0) =>
+      sprite(name, index, x, y, undefined, undefined, gaugeContext);
+
+    gaugeContext.clearRect(0, 0, gaugeCanvas.width, gaugeCanvas.height);
+    draw("gauge-back", 0);
     const { width, height } = SHEETS["gauge-fill"];
-    sprite("gauge-back", 0, GAUGE.x, GAUGE.y);
-    context.save();
-    context.beginPath();
-    context.rect(
-      GAUGE.x + GAUGE.fillX,
-      GAUGE.y + GAUGE.fillY,
+    gaugeContext.save();
+    gaugeContext.beginPath();
+    gaugeContext.rect(
+      GAUGE.fillX,
+      GAUGE.fillY,
       Math.round(width * shownFill),
       height,
     );
-    context.clip();
-    sprite(
-      "gauge-fill",
-      row + frame,
-      GAUGE.x + GAUGE.fillX,
-      GAUGE.y + GAUGE.fillY,
-    );
-    context.restore();
-    sprite("gauge-maw", 0, GAUGE.x, GAUGE.y);
-    sprite("gauge-portrait", row + frame, GAUGE.x, GAUGE.y);
-    sprite("gauge-labels", gauge.stageIndex, GAUGE.x, GAUGE.y);
+    gaugeContext.clip();
+    draw("gauge-fill", row + frame, GAUGE.fillX, GAUGE.fillY);
+    gaugeContext.restore();
+    draw("gauge-maw", 0);
+    draw("gauge-portrait", row + frame);
+    draw("gauge-labels", gauge.stageIndex);
   }
 
   function render() {
@@ -143,9 +171,12 @@ export function createScene(canvas) {
       drawEffect?.();
       return;
     }
-    context.clearRect(0, 0, SIZE, SIZE);
     drawGauge(performance.now());
+    context.clearRect(0, 0, view.width, view.height);
+    context.save();
+    context.translate(-view.x, -view.y);
     drawEffect?.();
+    context.restore();
   }
 
   /** Match the gauge to the stage on show. */
@@ -195,7 +226,10 @@ export function createScene(canvas) {
     }
     const [, forward, right] = path.at(-1);
     const [x, y] = project(forward, right, 0);
-    const spot = [clamp(x, 24, SIZE - 24), clamp(y, 150, SIZE - 30)];
+    const spot = [
+      clamp(x, view.x + 24, view.x + view.width - 24),
+      clamp(y, 150, view.y + view.height - 30),
+    ];
     return () => playLanding(throwRecord, spot, isStopped);
   }
 
@@ -254,7 +288,10 @@ export function createScene(canvas) {
   function celebrateDelivery(zone) {
     const name = `delivered-${zone}`;
     return enqueue(() =>
-      playSheet(name, 42, 26, (SIZE - 192) / 2, 140),
+      playSheet(name, 42, 26, () => [
+        centred(SHEETS[name].width),
+        view.y + (view.height - SHEETS[name].height) * 0.62,
+      ]),
     );
   }
 
@@ -268,7 +305,7 @@ export function createScene(canvas) {
         onImpact();
       };
       try {
-        await playSheet("pizza-party", 74, 40, 0, 0, (frame) => {
+        await playSheet("pizza-party", 74, 40, partyPosition, (frame) => {
           if (frame >= PARTY_IMPACT_FRAME) swap();
         });
       } finally {
@@ -278,11 +315,11 @@ export function createScene(canvas) {
   }
 
   /** Play a sheet once, or hold one still frame when motion is reduced. */
-  function playSheet(name, frames, stillFrame, x, y, onFrame = () => {}) {
+  function playSheet(name, frames, stillFrame, position, onFrame = () => {}) {
     if (reducedMotion.matches) {
       return play(2000, () => {
         onFrame(stillFrame);
-        sprite(name, stillFrame, x, y);
+        sprite(name, stillFrame, ...position());
       });
     }
     return play((frames / EFFECT_FPS) * 1000, (elapsed) => {
@@ -291,8 +328,13 @@ export function createScene(canvas) {
         Math.floor((elapsed / 1000) * EFFECT_FPS),
       );
       onFrame(frame);
-      sprite(name, frame, x, y);
+      sprite(name, frame, ...position());
     });
+  }
+
+  /** Centred on the lettering, so a trimmed view never cuts it. */
+  function partyPosition() {
+    return [centred(SIZE), view.y + (view.height - SIZE) / 2];
   }
 
   setInterval(render, FRAME_MS);

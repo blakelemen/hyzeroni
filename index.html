@@ -26,23 +26,39 @@
               <option value="3" selected>3 throws</option>
             </select>
             <button id="connect-button" type="submit">Play!</button>
-            <button id="disconnect-button" class="button-quiet" type="button" hidden>Disconnect</button>
             <div id="token-field" class="game-token">
               <label class="visually-hidden" for="token">TechDisc Play token</label>
               <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your TechDisc Play token" aria-describedby="token-help" required>
               <p id="token-help">Used for this session only and never saved.</p>
             </div>
           </form>
-          <p id="connection-status" class="status" role="status" aria-live="polite">Not connected</p>
+          <div class="game-join-status">
+            <p id="connection-status" class="status" role="status" aria-live="polite">Not connected</p>
+            <button id="disconnect-button" class="button-quiet" type="button" hidden>Disconnect</button>
+          </div>
         </section>
 
         <section class="game-scene" aria-label="Behemoth">
           <h2 id="behemoth-stage" class="visually-hidden">Sleeping</h2>
           <div class="behemoth-scene">
             <img id="behemoth-image" src="/images/behemoth/sleeping.png" alt="Sleeping Behemoth">
+            <canvas id="hunger-gauge" aria-hidden="true"></canvas>
             <canvas id="scene-effects" aria-hidden="true"></canvas>
-            <span id="behemoth-preview-label" class="behemoth-preview-label" hidden>Preview</span>
+          </div>
+          <div class="game-caption">
             <p id="game-message" class="game-message" aria-live="polite">Waiting for the first throw.</p>
+            <dl class="game-stats">
+              <div><dt>Basket</dt><dd id="basket-distance-from-tee">150 ft</dd></div>
+              <div><dt>Hunger</dt><dd id="hunger-score">0</dd></div>
+              <div><dt>Fed</dt><dd id="pizzas-fed">0</dd></div>
+              <div><dt>Deliveries</dt><dd id="delivery-count">0</dd></div>
+            </dl>
+            <span id="behemoth-preview-label" class="behemoth-preview-label" hidden>Preview</span>
+            <div class="stage-demo-controls" role="group" aria-label="Behemoth size preview controls">
+              <button id="behemoth-decrease-button" class="button-quiet" type="button" title="Show smaller Behemoth" aria-label="Show smaller Behemoth">−</button>
+              <button id="behemoth-increase-button" class="button-quiet" type="button" title="Show larger Behemoth" aria-label="Show larger Behemoth">+</button>
+              <button id="behemoth-reset-button" class="button-quiet" type="button" title="Reset to live Behemoth size" aria-label="Reset to live Behemoth size">↺</button>
+            </div>
           </div>
         </section>
 
@@ -60,20 +76,9 @@
         <section class="game-log" aria-labelledby="throw-log-title">
           <div class="game-log-bar">
             <h2 id="throw-log-title">Recorded throws <span id="throw-count" class="game-log-count">0</span></h2>
-            <dl class="game-stats">
-              <div><dt>Basket</dt><dd id="basket-distance-from-tee">150 ft</dd></div>
-              <div><dt>Hunger</dt><dd id="hunger-score">0</dd></div>
-              <div><dt>Fed</dt><dd id="pizzas-fed">0</dd></div>
-              <div><dt>Deliveries</dt><dd id="delivery-count">0</dd></div>
-            </dl>
             <div class="game-tools">
-              <div class="stage-demo-controls" role="group" aria-label="Behemoth size preview controls">
-                <button id="behemoth-decrease-button" class="button-quiet" type="button" title="Show smaller Behemoth" aria-label="Show smaller Behemoth">−</button>
-                <button id="behemoth-increase-button" class="button-quiet" type="button" title="Show larger Behemoth" aria-label="Show larger Behemoth">+</button>
-                <button id="behemoth-reset-button" class="button-quiet" type="button" title="Reset to live Behemoth size" aria-label="Reset to live Behemoth size">↺</button>
-              </div>
               <button id="fullscreen-button" class="button-quiet" type="button" hidden>Full screen</button>
-              <a class="button-quiet" href="#story">Story and rules</a>
+              <a class="button-quiet" href="#story">Rules</a>
             </div>
           </div>
           <ol id="throw-list" class="throw-log"></ol>

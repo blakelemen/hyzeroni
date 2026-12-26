@@ -51,7 +51,10 @@ let shownBehemothStage = "Sleeping";
 let gameEventQueue = Promise.resolve();
 let pendingGameEvents = 0;
 let refreshAfterEvents = false;
-const scene = createScene(document.querySelector("#scene-effects"));
+const scene = createScene(
+  document.querySelector("#scene-effects"),
+  document.querySelector("#hunger-gauge"),
+);
 const leaderboard = createLeaderboard({
   list: document.querySelector("#leaderboard-list"),
   onSelect: selectBestThrow,
@@ -146,7 +149,7 @@ socket.on("session:throw-limit", () => {
   playerNameInput.value = "";
   setSessionAvailable(true);
   setStatus(
-    "Your throws are recorded. Enter the next player's name; the disc stays connected.",
+    "Throws recorded. Enter the next player.",
   );
 });
 
@@ -348,15 +351,18 @@ async function handleGameEvent(event) {
       void refreshGameState();
       break;
     case "PIZZA_PARTY":
-      gameMessage.textContent = `Pizza Party! ${event.playerId === activePlayerId ? "Your" : "A player's"} three deliveries weakened the Behemoth.`;
-      void scene.celebratePizzaParty(() =>
-        showBehemothStage(event.behemothStage),
-      );
+      void scene.celebratePizzaParty(() => {
+        showBehemothStage(event.behemothStage);
+        gameMessage.textContent = `Pizza Party! ${event.playerId === activePlayerId ? "Your" : `${playerNameOf(event.playerId)}'s`} three deliveries weakened the Behemoth.`;
+        gameMessage.classList.remove("error");
+      });
       break;
     case "BEHEMOTH_STAGE_CHANGED":
       renderBehemothStage(event.currentStage);
-      gameMessage.textContent = `The Behemoth changed from ${event.previousStage} to ${event.currentStage}.`;
-      gameMessage.classList.remove("error");
+      void scene.enqueue(() => {
+        gameMessage.textContent = `The Behemoth changed from ${event.previousStage} to ${event.currentStage}.`;
+        gameMessage.classList.remove("error");
+      });
       break;
     case "LEADERBOARD_UPDATED":
       leaderboardEntries = event.entries;

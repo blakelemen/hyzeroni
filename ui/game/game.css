@@ -12,7 +12,6 @@
   --well: #3a1226;
   --row: #2b0f20;
   --frame: 24px;
-  --log: 116px;
   display: grid;
   gap: 12px;
   min-height: 100svh;
@@ -94,6 +93,10 @@
 }
 
 /* Player sign-in */
+.game-join {
+  container-type: inline-size;
+}
+
 .game-join form {
   display: flex;
   flex-wrap: wrap;
@@ -102,7 +105,7 @@
 }
 
 #player-name {
-  flex: 1 1 130px;
+  flex: 1 1 88px;
   min-width: 0;
 }
 
@@ -134,10 +137,17 @@
   background: #92d012;
 }
 
-.status {
-  min-height: 1.25em;
-  margin-top: 6px !important;
+.game-join-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 6px;
   padding-left: 22px;
+}
+
+.status {
+  flex: 1;
   color: var(--dim);
   font-size: 18px;
 }
@@ -147,21 +157,32 @@
   color: #ffb08a;
 }
 
+@container (max-width: 470px) {
+  .game-token {
+    display: grid;
+    gap: 2px;
+  }
+}
+
 /* Scene */
-.game-message {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 8px 14px 9px;
+.game-scene {
+  position: relative;
+}
+
+.game-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 6px 8px 6px 14px;
   background: rgb(28 10 24 / 88%);
-  text-align: center;
+}
+
+.game-message {
+  flex: 1 1 260px;
 }
 
 .behemoth-preview-label {
-  position: absolute;
-  right: 0;
-  bottom: 48px;
   padding: 2px 10px;
   background: #ffc02c;
   color: #2a0d16;
@@ -255,13 +276,27 @@
   grid-row: 1;
 }
 
+@container (max-width: 390px) {
+  .throw-card-telemetry {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
 @container (max-width: 470px) {
   .throw-card {
     padding-inline: 12px;
   }
 
   .throw-card-telemetry {
-    grid-template-columns: repeat(3, 1fr);
+    column-gap: 6px;
+  }
+
+  .throw-card-telemetry dt {
+    font-size: 16px;
+  }
+
+  .throw-card-telemetry dd {
+    font-size: 19px;
   }
 
   .throw-card .lb-distance {
@@ -285,7 +320,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 24px;
+  gap: 4px 12px;
 }
 
 .game-log-count {
@@ -311,11 +346,13 @@
 .game-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   margin-left: auto;
 }
 
-.game-log .button-quiet {
+.game-join-status .button-quiet,
+.game-log .button-quiet,
+.game-caption .button-quiet {
   min-height: 34px;
   font-size: 19px;
 }
@@ -411,20 +448,19 @@
   }
 }
 
-/* Side by side: the pane is exactly one screen and only its lists scroll. */
+/*
+ * Side by side: the Behemoth gets two thirds of the screen, everything else
+ * the last third. The pane is exactly one screen; only its lists scroll.
+ */
 @media (min-width: 1000px) {
   .game {
-    --scene: min(
-      100svh - 2 * var(--frame) - var(--log) - 12px,
-      58vw - 2 * var(--frame)
-    );
     grid-template:
       "scene join" auto
       "scene throw" auto
       "scene board" minmax(0, 1fr)
-      "log log" var(--log)
-      / var(--scene) minmax(0, 1fr);
-    gap: 12px 20px;
+      "scene log" auto
+      / calc(200vw / 3 - var(--frame)) minmax(0, 1fr);
+    gap: 10px 14px;
     height: 100svh;
     min-height: 480px;
   }
@@ -435,7 +471,18 @@
 
   .game-scene {
     grid-area: scene;
-    align-self: center;
+  }
+
+  .game .behemoth-scene {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .game-caption {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
   }
 
   .game-throw {
@@ -455,7 +502,7 @@
 @media (min-width: 1000px) and (max-height: 820px) {
   .game {
     --frame: 16px;
-    gap: 8px 16px;
+    gap: 6px 12px;
   }
 
   .throw-card {
@@ -481,24 +528,6 @@
 @media (max-width: 560px) {
   .game {
     --frame: 16px;
-  }
-
-  .game-join form > button {
-    flex: 1 1 40%;
-  }
-
-  .game-token {
-    display: grid;
-    gap: 4px;
-    padding-left: 0;
-  }
-
-  .game-message {
-    font-size: 18px;
-  }
-
-  .behemoth-preview-label {
-    bottom: 42px;
   }
 
   .game-tools {

@@ -1,11 +1,18 @@
-/* The effects canvas must cover exactly the same square as the artwork. */
+/* The effects canvas must line up exactly with the artwork under it. */
 .behemoth-scene {
   position: relative;
+  overflow: hidden;
   aspect-ratio: 1;
 }
 
+/* scene.js crops its drawing the same way; keep VIEW_Y in step. */
+.behemoth-scene > img {
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
 .behemoth-scene > img,
-.behemoth-scene > canvas {
+#scene-effects {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -15,4 +22,13 @@
 .behemoth-scene > canvas {
   image-rendering: pixelated;
   pointer-events: none;
+}
+
+/* In the moss at top left, clear of the Behemoth's face at every stage. */
+#hunger-gauge {
+  position: absolute;
+  top: 1%;
+  left: 1%;
+  width: clamp(200px, 40%, 560px);
+  height: auto;
 }
