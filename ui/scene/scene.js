@@ -286,8 +286,9 @@ function loadSheets() {
   );
 }
 
-/** Each stage spans two hunger points and one sixth of the gauge. */
+/** Each stage fills one sixth of the gauge; maximum hunger fills it all. */
 function gaugeFill(effectiveHunger) {
+  if (effectiveHunger >= MAX_HUNGER) return 1;
   return clamp((effectiveHunger + 1) / (MAX_HUNGER + 2), 0, 1);
 }
 

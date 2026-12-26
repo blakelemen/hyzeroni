@@ -29,6 +29,34 @@ test("never drops hunger below zero", () => {
   assert.equal(engine.getCurrentStage(), "Dormant");
 });
 
+test("stops hunger at 10 so a Pizza Party always moves a Legendary Behemoth", () => {
+  const engine = new BehemothEngine();
+  for (let index = 0; index < 12; index += 1) engine.feed();
+  assert.equal(engine.hungerScore, 10);
+  assert.equal(engine.pizzasFed, 12);
+  assert.equal(engine.getCurrentStage(), "Legendary");
+
+  for (let index = 0; index < 3; index += 1) engine.deliverCircle2(playerA);
+  assert.equal(engine.getCurrentStage(), "Awakened");
+  engine.triggerPizzaParty(playerA);
+  assert.equal(engine.getCurrentStage(), "Hungry");
+});
+
+test("lets the Behemoth climb back to Legendary after a Pizza Party", () => {
+  const engine = new BehemothEngine();
+  for (let index = 0; index < 5; index += 1) engine.feed();
+  for (let index = 0; index < 3; index += 1) engine.deliverCircle2(playerA);
+  engine.triggerPizzaParty(playerA);
+  assert.equal(engine.effectiveHungerScore, 5);
+
+  for (const expected of [7, 9, 10, 10]) {
+    engine.feed();
+    assert.equal(engine.effectiveHungerScore, expected);
+  }
+  assert.equal(engine.hungerScore, 10);
+  assert.equal(engine.getCurrentStage(), "Legendary");
+});
+
 test("drops leftover Pizza Party damage once hunger is gone", () => {
   const engine = new BehemothEngine();
   for (let index = 0; index < 4; index += 1) engine.feed();

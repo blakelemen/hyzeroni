@@ -79,7 +79,7 @@ Every throw changes the battle.
 
 Improve your standing. Choose one or three throws; your closest shot to the basket counts on the leaderboard.
 Help the community. Circle 2, Circle 1, and Parked shots deliver pizzas and lower the Behemoth's hunger.
-Hurt the community. Land outside Circle 2 and your shot falls into the swamp, feeding the Behemoth and raising its hunger.
+Hurt the community. Land outside Circle 2 and your shot falls into the swamp, feeding the Behemoth and raising its hunger. Hunger runs from 0 to 10, where the Behemoth turns Legendary.
 
 Trigger Behemoth events.
 Three deliveries by one player spark a Pizza Party, pushing the monster back once it has awakened.

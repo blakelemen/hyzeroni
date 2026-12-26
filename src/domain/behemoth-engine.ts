@@ -10,11 +10,12 @@ const STAGES: readonly BehemothStage[] = [
 ];
 
 const STAGE_THRESHOLDS = [0, 2, 4, 6, 8, 10] as const;
+const MAX_HUNGER = STAGE_THRESHOLDS[STAGE_THRESHOLDS.length - 1]!;
 const PIZZA_PARTY_DELIVERIES = 3;
 const PIZZA_PARTY_STAGE_POINTS = 2;
 
 export class BehemothEngine {
-  private pizzaPartyStageReductions = 0;
+  private pizzaPartyDamage = 0;
   private readonly deliveriesByPlayer = new Map<PlayerId, number>();
   private pizzaCount = 0;
   private deliveryCount = 0;
@@ -34,15 +35,12 @@ export class BehemothEngine {
 
   /** Hunger after Pizza Party damage. This is what sets the stage. */
   get effectiveHungerScore(): number {
-    return (
-      this.hungerScoreValue -
-      this.pizzaPartyStageReductions * PIZZA_PARTY_STAGE_POINTS
-    );
+    return this.hungerScoreValue - this.pizzaPartyDamage;
   }
 
   feed(): void {
     this.pizzaCount += 1;
-    this.hungerScoreValue += 2;
+    this.changeHunger(2);
   }
 
   deliverCircle2(playerId: PlayerId): void {
@@ -66,7 +64,7 @@ export class BehemothEngine {
     this.deliveriesByPlayer.set(playerId, 0);
 
     if (this.getStageIndex() > 0) {
-      this.pizzaPartyStageReductions += 1;
+      this.pizzaPartyDamage += PIZZA_PARTY_STAGE_POINTS;
     }
   }
 
@@ -76,16 +74,27 @@ export class BehemothEngine {
 
   private recordDelivery(playerId: PlayerId, hungerDelta: number): void {
     this.deliveryCount += 1;
-    this.hungerScoreValue = Math.max(0, this.hungerScoreValue + hungerDelta);
-    // Party damage can't outlast the hunger it was taken from; otherwise the
-    // Behemoth would still be buried below zero.
-    this.pizzaPartyStageReductions = Math.min(
-      this.pizzaPartyStageReductions,
-      Math.floor(this.hungerScoreValue / PIZZA_PARTY_STAGE_POINTS),
-    );
+    this.changeHunger(hungerDelta);
     this.deliveriesByPlayer.set(
       playerId,
       (this.deliveriesByPlayer.get(playerId) ?? 0) + 1,
+    );
+  }
+
+  /** Keep hunger, with and without party damage, between 0 and MAX_HUNGER. */
+  private changeHunger(delta: number): void {
+    const uncapped = this.hungerScoreValue + delta;
+    this.hungerScoreValue = Math.min(MAX_HUNGER, Math.max(0, uncapped));
+
+    // Feeding a full Behemoth heals party damage instead, so it can still
+    // climb back to Legendary after a Pizza Party.
+    const overflow = Math.max(0, uncapped - MAX_HUNGER);
+    this.pizzaPartyDamage = Math.max(0, this.pizzaPartyDamage - overflow);
+
+    // Damage can't outlast the hunger it was taken from.
+    this.pizzaPartyDamage = Math.min(
+      this.pizzaPartyDamage,
+      this.hungerScoreValue,
     );
   }
 
