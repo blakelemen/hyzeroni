@@ -14,7 +14,7 @@
   --frame: 24px;
   --log: 114px;
   --pad: 10px;
-  --marquee: clamp(96px, 17svh, 184px);
+  --marquee: clamp(96px, 18.5svh, 200px);
   --tomato: #a81e24;
   --cream: #fff4d8;
   --check:
