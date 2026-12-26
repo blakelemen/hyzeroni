@@ -14,7 +14,7 @@
   --frame: 24px;
   --log: 114px;
   --pad: 10px;
-  --marquee: clamp(88px, 15svh, 162px);
+  --marquee: clamp(96px, 17svh, 184px);
   --tomato: #a81e24;
   --cream: #fff4d8;
   --check:
@@ -76,8 +76,8 @@
   z-index: 1;
   width: auto;
   /* Pops out over the bulbs above; the ribbon hangs over the check below. */
-  height: calc(var(--marquee) + var(--frame) + 8px);
-  margin-block: calc(-1 * var(--frame) + 2px) -26px;
+  height: calc(var(--marquee) + var(--frame) + 10px);
+  margin-block: calc(-1 * var(--frame) + 2px) -28px;
   image-rendering: pixelated;
 }
 
@@ -648,7 +648,7 @@
     grid-column: 1 / -1;
     grid-row: 1;
     justify-self: center;
-    width: min(100%, 720px);
+    width: min(100%, 702px);
     height: auto;
     margin-block: 4px 0;
   }
