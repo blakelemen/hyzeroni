@@ -31,7 +31,16 @@ export interface Throw {
   competitiveScore: CompetitiveScore;
   communityImpact: CommunityImpact;
   techDiscTelemetry?: HyzeroniThrow;
+  flightPath?: readonly FlightPoint[];
 }
+
+/** [seconds, feet forward of the tee, feet right, feet up] */
+export type FlightPoint = readonly [
+  time: number,
+  forward: number,
+  right: number,
+  up: number,
+];
 
 export interface HyzeroniThrow {
   id: ThrowId;

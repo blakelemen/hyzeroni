@@ -17,7 +17,31 @@ test("tracks swamp feeds and delivery hunger impacts", () => {
 
   assert.equal(engine.pizzasFed, 2);
   assert.equal(engine.deliveries, 3);
-  assert.equal(engine.hungerScore, -2);
+  assert.equal(engine.hungerScore, 0);
+});
+
+test("never drops hunger below zero", () => {
+  const engine = new BehemothEngine();
+  for (let index = 0; index < 5; index += 1) engine.deliverParked(playerA);
+  assert.equal(engine.hungerScore, 0);
+
+  engine.feed();
+  assert.equal(engine.getCurrentStage(), "Dormant");
+});
+
+test("drops leftover Pizza Party damage once hunger is gone", () => {
+  const engine = new BehemothEngine();
+  for (let index = 0; index < 4; index += 1) engine.feed();
+  for (let index = 0; index < 3; index += 1) engine.deliverCircle2(playerA);
+  engine.triggerPizzaParty(playerA);
+  assert.equal(engine.effectiveHungerScore, 3);
+
+  engine.deliverParked(playerB);
+  engine.deliverParked(playerB);
+  assert.equal(engine.effectiveHungerScore, 0);
+
+  engine.feed();
+  assert.equal(engine.getCurrentStage(), "Dormant");
 });
 
 test("advances through stages at the configured hunger thresholds", () => {

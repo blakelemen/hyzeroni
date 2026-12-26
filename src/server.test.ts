@@ -142,7 +142,7 @@ test("connects telemetry to a scored throw and streams game results", async () =
       recordedThrows: Array<{ playerName: string }>;
     };
     assert.equal(state.basketDistanceFromTeeFeet, 150);
-    assert.equal(state.behemoth.hungerScore, -2);
+    assert.equal(state.behemoth.hungerScore, 0);
     assert.equal(state.behemoth.deliveries, 1);
     assert.equal(state.behemoth.pizzasFed, 0);
     assert.equal(state.behemoth.stage, "Sleeping");

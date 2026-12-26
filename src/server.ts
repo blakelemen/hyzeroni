@@ -46,10 +46,13 @@ export interface HyzeroniServerOptions {
   techDiscToken?: string;
 }
 
+// Fixed, so a persistent repository finds the same competition after a restart.
+const COMPETITION_ID = "benbrook-ranch-hole-4" as CompetitionId;
+
 export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
   const configuredTechDiscToken =
     options.techDiscToken?.trim() || process.env.TECHDISC_TOKEN?.trim() || null;
-  const competitionId = globalThis.crypto.randomUUID() as CompetitionId;
+  const competitionId = COMPETITION_ID;
   const behemoth = options.behemoth ?? new BehemothEngine();
   const competition = new CompetitionEngine({
     competitionId,
@@ -134,6 +137,7 @@ export function createHyzeroniServer(options: HyzeroniServerOptions = {}) {
       behemoth: {
         stage: behemoth.getCurrentStage(),
         hungerScore: behemoth.hungerScore,
+        effectiveHungerScore: behemoth.effectiveHungerScore,
         pizzasFed: behemoth.pizzasFed,
         deliveries: behemoth.deliveries,
       },

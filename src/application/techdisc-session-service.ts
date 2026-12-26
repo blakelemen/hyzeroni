@@ -1,5 +1,8 @@
 import { CompetitionEngine } from "../domain/competition-engine.ts";
-import { calculateDistanceToBasket } from "../domain/landing-distance.ts";
+import {
+  calculateDistanceToBasket,
+  summarizeFlightPath,
+} from "../domain/landing-distance.ts";
 import { TechDiscApiError } from "../infrastructure/techdisc-adapter.ts";
 import type {
   DistanceFeet,
@@ -192,8 +195,9 @@ export class TechDiscSessionService {
     signal: AbortSignal,
   ): Promise<boolean> {
     let distanceToBasket: DistanceFeet;
+    let flight: SimulatedFlightPath;
     try {
-      const flight = await session.client.simulateFlight(telemetry, signal);
+      flight = await session.client.simulateFlight(telemetry, signal);
       distanceToBasket = calculateDistanceToBasket(flight);
     } catch (error) {
       if (!signal.aborted) {
@@ -210,6 +214,7 @@ export class TechDiscSessionService {
       playerId,
       distanceToBasket,
       telemetry,
+      summarizeFlightPath(flight),
     );
     session.pendingThrows.delete(telemetry.id);
 

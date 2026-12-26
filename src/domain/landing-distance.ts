@@ -1,10 +1,15 @@
-import type { DistanceFeet, SimulatedFlightPath } from "./models.ts";
+import type {
+  DistanceFeet,
+  FlightPoint,
+  SimulatedFlightPath,
+} from "./models.ts";
 
 export const BASKET_DISTANCE_FROM_TEE_FEET = 150;
 
 const METERS_PER_FOOT = 0.3048;
 const SIMULATION_TIME_LIMIT_SECONDS = 15;
 const GROUND_CONTACT_TOLERANCE_METERS = 0.05;
+const MAX_FLIGHT_POINTS = 24;
 
 export function calculateDistanceToBasket(
   flight: SimulatedFlightPath,
@@ -40,4 +45,20 @@ export function calculateDistanceToBasket(
   const basketNorth = BASKET_DISTANCE_FROM_TEE_FEET * METERS_PER_FOOT;
   const distanceMeters = Math.hypot(basketNorth - north, west);
   return (distanceMeters / METERS_PER_FOOT) as DistanceFeet;
+}
+
+/** Thin the simulated path to a few points for drawing, keeping both ends. */
+export function summarizeFlightPath(
+  flight: SimulatedFlightPath,
+): readonly FlightPoint[] {
+  const lastIndex = flight.p.length - 1;
+  const count = Math.min(MAX_FLIGHT_POINTS, flight.p.length);
+  const feet = (meters: number) =>
+    Math.round((meters / METERS_PER_FOOT) * 10) / 10;
+  return Array.from({ length: count }, (_, index) => {
+    const source =
+      count === 1 ? lastIndex : Math.round((index * lastIndex) / (count - 1));
+    const [north, west, up] = flight.p[source]!;
+    return [flight.t[source]!, feet(north), feet(-west), feet(up)];
+  });
 }

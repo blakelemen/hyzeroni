@@ -32,6 +32,14 @@ export class BehemothEngine {
     return this.hungerScoreValue;
   }
 
+  /** Hunger after Pizza Party damage. This is what sets the stage. */
+  get effectiveHungerScore(): number {
+    return (
+      this.hungerScoreValue -
+      this.pizzaPartyStageReductions * PIZZA_PARTY_STAGE_POINTS
+    );
+  }
+
   feed(): void {
     this.pizzaCount += 1;
     this.hungerScoreValue += 2;
@@ -68,7 +76,13 @@ export class BehemothEngine {
 
   private recordDelivery(playerId: PlayerId, hungerDelta: number): void {
     this.deliveryCount += 1;
-    this.hungerScoreValue += hungerDelta;
+    this.hungerScoreValue = Math.max(0, this.hungerScoreValue + hungerDelta);
+    // Party damage can't outlast the hunger it was taken from; otherwise the
+    // Behemoth would still be buried below zero.
+    this.pizzaPartyStageReductions = Math.min(
+      this.pizzaPartyStageReductions,
+      Math.floor(this.hungerScoreValue / PIZZA_PARTY_STAGE_POINTS),
+    );
     this.deliveriesByPlayer.set(
       playerId,
       (this.deliveriesByPlayer.get(playerId) ?? 0) + 1,
@@ -76,14 +90,10 @@ export class BehemothEngine {
   }
 
   private getStageIndex(): number {
-    // Keep party damage separate from the reported community hunger score.
-    const effectiveHungerScore =
-      this.hungerScoreValue -
-      this.pizzaPartyStageReductions * PIZZA_PARTY_STAGE_POINTS;
     let stageIndex = 0;
 
     for (let index = 1; index < STAGE_THRESHOLDS.length; index += 1) {
-      if (effectiveHungerScore < STAGE_THRESHOLDS[index]) break;
+      if (this.effectiveHungerScore < STAGE_THRESHOLDS[index]) break;
       stageIndex = index;
     }
 
