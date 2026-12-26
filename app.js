@@ -51,10 +51,7 @@ let shownBehemothStage = "Sleeping";
 let gameEventQueue = Promise.resolve();
 let pendingGameEvents = 0;
 let refreshAfterEvents = false;
-const scene = createScene(
-  document.querySelector("#scene-effects"),
-  document.querySelector("#hunger-gauge"),
-);
+const scene = createScene(document.querySelector("#scene-effects"));
 const leaderboard = createLeaderboard({
   list: document.querySelector("#leaderboard-list"),
   onSelect: selectBestThrow,
@@ -149,7 +146,7 @@ socket.on("session:throw-limit", () => {
   playerNameInput.value = "";
   setSessionAvailable(true);
   setStatus(
-    "Throws recorded. Enter the next player.",
+    "Your throws are recorded. Enter the next player's name; the disc stays connected.",
   );
 });
 
