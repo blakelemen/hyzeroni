@@ -6,163 +6,133 @@
     <meta name="theme-color" content="#101812">
     <title>Hyzeroni | CTPizza Challenge</title>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/ui/game/game.css">
     <link rel="stylesheet" href="/ui/leaderboard/leaderboard.css">
     <link rel="stylesheet" href="/ui/scene/scene.css">
     <script src="/socket.io/socket.io.js" defer></script>
     <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <main class="shell">
-      <header class="masthead">
-        <p class="eyebrow">HYZERONI · CTPIZZA CHALLENGE</p>
-        <h1>Deliver pizzas.<br><span>Fight back the Behemoth.</span></h1>
-        <p class="intro">Deliver pizzas to the Parked Rangers and fight back the swamp monster.</p>
-      </header>
-
-      <section class="lore panel" aria-labelledby="lore-title">
-        <p class="eyebrow">THE STORY</p>
-        <h2 id="lore-title">The Premise</h2>
-        <p>Hyzeroni is a closest-to-the-pin disc golf challenge in which players use real TechDisc throw data to simulate flights through creature-filled holes. Their mission is to deliver pizzas to stranded Parked Rangers. A successful delivery helps the Rangers and brings positive consequences; a failed attempt can feed the creature blocking the route, making the next throw harder.</p>
-
-        <h3>Who Are the Parked Rangers?</h3>
-        <p>In disc golf, a shot is “parked” when it lands right beneath or very close to the basket. The Parked Rangers are fellow disc golfers with a passion for understanding why certain holes are so difficult to park. They travel to challenging holes, observe flight paths, study hazards, and investigate what keeps good throws from reaching the target.</p>
-        <p>They are not conventional park rangers or professional scientists. They are curious disc golfers doing fieldwork on the sport they love. Pizza is simply a practical, fun way to get food to them when an investigation leaves them stranded.</p>
-
-        <h3>Case File: Benbrook Ranch, Hole 4</h3>
-        <p>At Hole 4 of Benbrook Ranch Disc Golf Course, a murky water hazard reportedly claims 35–50 discs each month. What looks like an unforgiving stretch of water is also the territory of the Benbrook Behemoth.</p>
-        <p>The Behemoth was not always enormous. A mysterious swamp-dwelling creature began feeding on discs lost in the water. Over time, that steady diet of plastic transformed it into the bright-green, tentacled monster known today. The more discs it consumes, the bigger and more difficult to navigate it becomes.</p>
-
-        <h3>The Benbrook Investigation</h3>
-        <p>Intrigued by the difficulty of parking Hole 4 and the extraordinary number of lost discs, a team of Parked Rangers sets up an observation position beyond the water hazard, near the target. Their goal is to understand the hole and the force behind its missing discs.</p>
-        <p>During the investigation, the Behemoth blocks their route back. The Rangers can still observe the hole, but they cannot easily get supplies across the hazard. They are stranded on the far side, hungry and still determined to learn what makes the hole so difficult.</p>
-
-        <h3>Operation Pizza Delivery</h3>
-        <p>Disc golfers answer the call by sending simulated pizza deliveries toward the Rangers using their real throw data. Each attempt must navigate the Behemoth’s territory and finish as close to the Rangers’ position as possible.</p>
-        <p>When a delivery succeeds, the Rangers eat, celebrate, and can continue their investigation. When a throw fails and the Behemoth intercepts it, the creature feeds and grows, narrowing or complicating the path for later attempts. The challenge evolves as players throw.</p>
-
-        <h3>The Heart of the Story</h3>
-        <p>Hyzeroni turns a familiar disc golf frustration into a living legend. Lost discs have made a monster. Passionate disc golfers want to understand the hole. Other disc golfers use their own skills to get pizzas past the obstacle. Every throw can help the Rangers or make the Behemoth more formidable.</p>
-      </section>
-
-      <section class="game-guide panel" aria-labelledby="game-guide-title">
-        <p class="eyebrow">HOW THE GAME WORKS</p>
-        <h2 id="game-guide-title">Every throw changes the battle</h2>
-        <ul class="game-guide-list">
-          <li><strong>Improve your standing.</strong> Choose one or three throws; your closest shot to the basket counts on the leaderboard.</li>
-          <li><strong>Help the community.</strong> Circle 2, Circle 1, and Parked shots deliver pizzas and lower the Behemoth's hunger.</li>
-          <li><strong>Hurt the community.</strong> Land outside Circle 2 and your shot falls into the swamp, feeding the Behemoth and raising its hunger.</li>
-          <li><strong>Trigger Behemoth events.</strong> Three deliveries by one player spark a Pizza Party, pushing the monster back once it has awakened.</li>
-        </ul>
-      </section>
-
-      <section class="connection panel" aria-labelledby="connection-title">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">PLAYER</p>
-            <h2 id="connection-title">Join the challenge</h2>
-          </div>
-          <span id="connection-indicator" class="indicator" aria-hidden="true"></span>
-        </div>
-        <form id="connection-form">
-          <div class="form-field">
-            <label for="player-name">Player name</label>
-            <div class="player-row">
-              <input id="player-name" name="displayName" autocomplete="name" maxlength="60" placeholder="Your name" required>
-              <label class="throws-per-player-label" for="throws-per-player">Throws</label>
-              <select id="throws-per-player" name="throwsPerPlayer">
-                <option value="1">1 throw</option>
-                <option value="3" selected>3 throws</option>
-              </select>
-              <button id="connect-button" type="submit">Play!</button>
-              <button id="disconnect-button" class="button-secondary" type="button" hidden>Disconnect</button>
+    <main>
+      <section class="game" aria-label="Hyzeroni game">
+        <section class="game-join" aria-label="Player">
+          <form id="connection-form">
+            <span id="connection-indicator" class="indicator" aria-hidden="true"></span>
+            <label class="visually-hidden" for="player-name">Player name</label>
+            <input id="player-name" name="displayName" autocomplete="name" maxlength="60" placeholder="Your name" required>
+            <label class="visually-hidden" for="throws-per-player">Throws</label>
+            <select id="throws-per-player" name="throwsPerPlayer">
+              <option value="1">1 throw</option>
+              <option value="3" selected>3 throws</option>
+            </select>
+            <button id="connect-button" type="submit">Play!</button>
+            <div id="token-field" class="game-token">
+              <label class="visually-hidden" for="token">TechDisc Play token</label>
+              <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your TechDisc Play token" aria-describedby="token-help" required>
+              <p id="token-help">Used for this session only and never saved.</p>
             </div>
+          </form>
+          <div class="game-join-status">
+            <p id="connection-status" class="status" role="status" aria-live="polite">Not connected</p>
+            <button id="disconnect-button" class="button-quiet" type="button" hidden>Disconnect</button>
           </div>
-          <div id="token-field" class="form-field">
-            <label for="token">TechDisc Play token</label>
-            <div class="token-row">
-              <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Play token" required>
-            </div>
-            <p class="help">The token is sent to the server for this session only and is not saved.</p>
-          </div>
-        </form>
-        <p id="connection-status" class="status" role="status" aria-live="polite">Not connected</p>
-        <button id="retry-scoring-button" class="button-secondary" type="button" hidden>Retry scoring</button>
-      </section>
+        </section>
 
-      <section id="game-overview" class="game-overview" aria-label="Competition status">
-        <article class="stage-card panel">
-          <p class="eyebrow">BEHEMOTH</p>
-          <div class="stage-title-row">
-            <h2 id="behemoth-stage">Sleeping</h2>
-            <span id="behemoth-preview-label" class="behemoth-preview-label" hidden>PREVIEW</span>
+        <section class="game-scene" aria-label="Behemoth">
+          <h2 id="behemoth-stage" class="visually-hidden">Sleeping</h2>
+          <div class="behemoth-scene">
+            <img id="behemoth-image" src="/images/behemoth/sleeping.png" alt="Sleeping Behemoth">
+            <canvas id="hunger-gauge" aria-hidden="true"></canvas>
+            <canvas id="scene-effects" aria-hidden="true"></canvas>
+          </div>
+          <div class="game-caption">
+            <p id="game-message" class="game-message" aria-live="polite">Waiting for the first throw.</p>
+            <dl class="game-stats">
+              <div><dt>Basket</dt><dd id="basket-distance-from-tee">150 ft</dd></div>
+              <div><dt>Hunger</dt><dd id="hunger-score">0</dd></div>
+              <div><dt>Fed</dt><dd id="pizzas-fed">0</dd></div>
+              <div><dt>Deliveries</dt><dd id="delivery-count">0</dd></div>
+            </dl>
+            <span id="behemoth-preview-label" class="behemoth-preview-label" hidden>Preview</span>
             <div class="stage-demo-controls" role="group" aria-label="Behemoth size preview controls">
-              <button id="behemoth-decrease-button" class="stage-demo-button" type="button" title="Show smaller Behemoth" aria-label="Show smaller Behemoth">−</button>
-              <button id="behemoth-increase-button" class="stage-demo-button" type="button" title="Show larger Behemoth" aria-label="Show larger Behemoth">+</button>
-              <button id="behemoth-reset-button" class="stage-demo-button" type="button" title="Reset to live Behemoth size" aria-label="Reset to live Behemoth size">↺</button>
+              <button id="behemoth-decrease-button" class="button-quiet" type="button" title="Show smaller Behemoth" aria-label="Show smaller Behemoth">−</button>
+              <button id="behemoth-increase-button" class="button-quiet" type="button" title="Show larger Behemoth" aria-label="Show larger Behemoth">+</button>
+              <button id="behemoth-reset-button" class="button-quiet" type="button" title="Reset to live Behemoth size" aria-label="Reset to live Behemoth size">↺</button>
             </div>
           </div>
-          <div class="behemoth-artwork">
-            <div class="behemoth-scene">
-              <img id="behemoth-image" src="/images/behemoth/sleeping.png" alt="Sleeping Behemoth">
-              <canvas id="scene-effects" aria-hidden="true"></canvas>
+        </section>
+
+        <section class="game-throw" aria-label="Throw details">
+          <div id="throw-card" class="throw-card"></div>
+        </section>
+
+        <section class="leaderboard" aria-labelledby="leaderboard-title">
+          <div class="lb-header">
+            <h2 id="leaderboard-title"><img src="/ui/leaderboard/title.png" width="258" height="31" alt="Leaderboard: closest to the pin"></h2>
+          </div>
+          <ol id="leaderboard-list" class="leaderboard-list"></ol>
+        </section>
+
+        <section class="game-log" aria-labelledby="throw-log-title">
+          <div class="game-log-bar">
+            <h2 id="throw-log-title">Recorded throws <span id="throw-count" class="game-log-count">0</span></h2>
+            <div class="game-tools">
+              <button id="fullscreen-button" class="button-quiet" type="button" hidden>Full screen</button>
+              <a class="button-quiet" href="#story">Rules</a>
             </div>
           </div>
-          <div class="behemoth-stats">
-            <span>Basket <strong id="basket-distance-from-tee">150 ft</strong></span>
-            <span>Hunger <strong id="hunger-score">0</strong></span>
-            <span>Fed <strong id="pizzas-fed">0</strong></span>
-            <span>Deliveries <strong id="delivery-count">0</strong></span>
-          </div>
-          <p id="game-message" class="game-message" aria-live="polite">Waiting for the first throw.</p>
-        </article>
-        <div class="scoreboard-column">
-          <section class="leaderboard" aria-labelledby="leaderboard-title">
-            <div class="lb-header">
-              <h2 id="leaderboard-title"><img src="/ui/leaderboard/title.png" width="258" height="31" alt="Leaderboard"></h2>
-              <p>Closest to the pin</p>
-            </div>
-            <div id="latest-throw" class="lb-latest"></div>
-            <ol id="leaderboard-list" class="leaderboard-list"></ol>
-          </section>
-          <section class="recorded-results telemetry" aria-labelledby="results-title">
-            <div class="section-heading">
-              <div>
-                <p class="eyebrow">GAME RESULTS</p>
-                <h2 id="results-title">Recorded throws</h2>
-              </div>
-              <p id="throw-count" class="count">0 throws</p>
-            </div>
-            <div id="empty-state" class="empty-state panel">
-              <span class="empty-mark" aria-hidden="true">↗</span>
-              <p>Connect your TechDisc to receive telemetry. Throws are simulated to the fixed 150 ft basket and scored automatically.</p>
-            </div>
-            <ol id="throw-list" class="throw-list" aria-live="polite"></ol>
-          </section>
-        </div>
+          <ol id="throw-list" class="throw-log"></ol>
+        </section>
       </section>
 
-      <section id="pending-section" class="telemetry" aria-labelledby="telemetry-title" hidden>
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">TECHDISC</p>
-            <h2 id="telemetry-title">Throw received</h2>
-          </div>
-          <p id="pending-count" class="count">Waiting for throw</p>
-        </div>
-        <article class="throw-card panel">
-          <div class="throw-topline">
-            <time id="pending-time" class="throw-time"></time>
-            <span id="pending-badge" class="throw-badge">Measured throw</span>
-          </div>
-          <div id="pending-metrics" class="metrics"></div>
-          <p class="help">The landing point is simulated from the measured release and disc flight numbers.</p>
-        </article>
-      </section>
+      <div id="story" class="shell">
+        <header class="masthead">
+          <p class="eyebrow">HYZERONI · CTPIZZA CHALLENGE</p>
+          <h1>Deliver pizzas.<br><span>Fight back the Behemoth.</span></h1>
+          <p class="intro">Deliver pizzas to the Parked Rangers and fight back the swamp monster.</p>
+        </header>
 
-      <footer>
-        <p>Choose one or three throws per player. Basket placement is fixed at 150 ft from the tee along the simulated forward axis.</p>
-        <a href="https://api.techdisc.com/v2/docs/getting-started.html" target="_blank" rel="noreferrer">TechDisc API getting started <span aria-hidden="true">↗</span></a>
-      </footer>
+        <section class="lore panel" aria-labelledby="lore-title">
+          <p class="eyebrow">THE STORY</p>
+          <h2 id="lore-title">The Premise</h2>
+          <p>Hyzeroni is a closest-to-the-pin disc golf challenge in which players use real TechDisc throw data to simulate flights through creature-filled holes. Their mission is to deliver pizzas to stranded Parked Rangers. A successful delivery helps the Rangers and brings positive consequences; a failed attempt can feed the creature blocking the route, making the next throw harder.</p>
+
+          <h3>Who Are the Parked Rangers?</h3>
+          <p>In disc golf, a shot is “parked” when it lands right beneath or very close to the basket. The Parked Rangers are fellow disc golfers with a passion for understanding why certain holes are so difficult to park. They travel to challenging holes, observe flight paths, study hazards, and investigate what keeps good throws from reaching the target.</p>
+          <p>They are not conventional park rangers or professional scientists. They are curious disc golfers doing fieldwork on the sport they love. Pizza is simply a practical, fun way to get food to them when an investigation leaves them stranded.</p>
+
+          <h3>Case File: Benbrook Ranch, Hole 4</h3>
+          <p>At Hole 4 of Benbrook Ranch Disc Golf Course, a murky water hazard reportedly claims 35–50 discs each month. What looks like an unforgiving stretch of water is also the territory of the Benbrook Behemoth.</p>
+          <p>The Behemoth was not always enormous. A mysterious swamp-dwelling creature began feeding on discs lost in the water. Over time, that steady diet of plastic transformed it into the bright-green, tentacled monster known today. The more discs it consumes, the bigger and more difficult to navigate it becomes.</p>
+
+          <h3>The Benbrook Investigation</h3>
+          <p>Intrigued by the difficulty of parking Hole 4 and the extraordinary number of lost discs, a team of Parked Rangers sets up an observation position beyond the water hazard, near the target. Their goal is to understand the hole and the force behind its missing discs.</p>
+          <p>During the investigation, the Behemoth blocks their route back. The Rangers can still observe the hole, but they cannot easily get supplies across the hazard. They are stranded on the far side, hungry and still determined to learn what makes the hole so difficult.</p>
+
+          <h3>Operation Pizza Delivery</h3>
+          <p>Disc golfers answer the call by sending simulated pizza deliveries toward the Rangers using their real throw data. Each attempt must navigate the Behemoth’s territory and finish as close to the Rangers’ position as possible.</p>
+          <p>When a delivery succeeds, the Rangers eat, celebrate, and can continue their investigation. When a throw fails and the Behemoth intercepts it, the creature feeds and grows, narrowing or complicating the path for later attempts. The challenge evolves as players throw.</p>
+
+          <h3>The Heart of the Story</h3>
+          <p>Hyzeroni turns a familiar disc golf frustration into a living legend. Lost discs have made a monster. Passionate disc golfers want to understand the hole. Other disc golfers use their own skills to get pizzas past the obstacle. Every throw can help the Rangers or make the Behemoth more formidable.</p>
+        </section>
+
+        <section class="game-guide panel" aria-labelledby="game-guide-title">
+          <p class="eyebrow">HOW THE GAME WORKS</p>
+          <h2 id="game-guide-title">Every throw changes the battle</h2>
+          <ul class="game-guide-list">
+            <li><strong>Improve your standing.</strong> Choose one or three throws; your closest shot to the basket counts on the leaderboard.</li>
+            <li><strong>Help the community.</strong> Circle 2, Circle 1, and Parked shots deliver pizzas and lower the Behemoth's hunger.</li>
+            <li><strong>Hurt the community.</strong> Land outside Circle 2 and your shot falls into the swamp, feeding the Behemoth and raising its hunger.</li>
+            <li><strong>Trigger Behemoth events.</strong> Three deliveries by one player spark a Pizza Party, pushing the monster back once it has awakened.</li>
+          </ul>
+        </section>
+
+        <footer>
+          <p>Choose one or three throws per player. Basket placement is fixed at 150 ft from the tee along the simulated forward axis.</p>
+          <a href="https://api.techdisc.com/v2/docs/getting-started.html" target="_blank" rel="noreferrer">TechDisc API getting started <span aria-hidden="true">↗</span></a>
+        </footer>
+      </div>
     </main>
   </body>
 </html>

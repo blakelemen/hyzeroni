@@ -105,6 +105,8 @@ the page displays its sensor telemetry while the server requests a TechDisc
 flight simulation. It measures
 the simulated landing point against a basket fixed 150 ft from the tee, then
 automatically scores the throw and updates the Behemoth and leaderboard.
+Everything happens in one full-screen pane. Pick any recorded throw, or a
+player in the standings, to see its data and watch its flight again.
 The Behemoth artwork follows its hunger stage, changing as scored throws move
 the hunger score across the Sleeping, Dormant, Hungry, Awakened, Massive, and
 Legendary thresholds.

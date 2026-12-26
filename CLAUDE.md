@@ -46,8 +46,10 @@ REST endpoints: `GET /api/config`, `GET /api/game` (full state snapshot), `POST 
 
 The Behemoth stage controls in `app.js` (increase, decrease, reset) are a client-side preview only and never change server state.
 
-The in-game leaderboard lives in `ui/leaderboard/` (served at `/ui`): `leaderboard.js` exports `createLeaderboard`, which `app.js` feeds from `GET /api/game`, `game:event` and the `session:*` events. It only renders; ranks, zones and distances come from the server.
+The game is one full-screen pane (`.game` in `index.html`, laid out by `ui/game/game.css`): sign-in, scene, throw card, standings and throw log. Story and rules follow below it. From 1000 px wide the pane is exactly one viewport tall, the scene fills the left two thirds, and only the standings and throw log scroll.
 
-`ui/scene/` draws the effects over the Behemoth artwork on a 384-unit canvas (the artwork is 768 px). `createScene` plays effects one at a time; `app.js` queues `game:event`s so a throw's score, standings and new stage wait for its pizza to land. The flight follows `throwRecord.flightPath`, the simulator's real path in feet.
+`app.js` owns the state those parts share: `recordedThrows`, `leaderboardEntries`, and `selectedThrowId`. Selecting a throw (from the log, or a player's best from the standings) shows it in the card, marks it in both lists and replays its flight; live activity clears the selection. `ui/game/throw-card.js`, `ui/game/throw-log.js` and `ui/leaderboard/leaderboard.js` only render; ranks, zones and distances come from the server.
+
+`ui/scene/` draws the effects over the Behemoth artwork on a 384-unit canvas (the artwork is 768 px). The square artwork covers whatever shape the scene has, and `fitView` trims the canvas to match (`VIEW_Y` mirrors `object-position` in `scene.css`). `createScene` plays effects one at a time; `app.js` queues `game:event`s so a throw's score, standings and new stage wait for its pizza to land. The flight follows `throwRecord.flightPath`, the simulator's real path in feet.
 
 Tests sit next to their sources as `*.test.ts` and use `node:test` with `node:assert/strict`. Inject fakes such as `TechDiscClient`; tests never make real network calls.
